@@ -40,8 +40,9 @@ python3 generate_mengmm.py \
   --content-logo-pos header-right \
   --output my_slides.pptx
 
-# 示例 2：使用 JSON 配置文件
+# 示例 2：使用 JSON 配置文件或自定义页面内容 JSON（支持 bullets/two_column/table/figure/code 与演讲者备注）
 python3 generate_mengmm.py --config config.example.json
+python3 generate_mengmm.py --slides-json my_deck.json --theme red --depth standard --output my_deck.pptx
 
 # 示例 3：通过 uv 免安装直接运行
 uv run --with python-pptx --with pillow python3 generate_mengmm.py --theme green --depth standard --output green_slides.pptx

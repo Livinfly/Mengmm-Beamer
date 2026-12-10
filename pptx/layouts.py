@@ -65,6 +65,7 @@ class DeckConfig:
     watermark_opacity: float = 0.08
     frame_separator: str = "/"
     mode: str = "demo"
+    slides_spec: dict | None = None
 
     def __post_init__(self) -> None:
         if not self.date:
@@ -717,6 +718,275 @@ def _prepare_content_slide(
     return slide
 
 
+def _set_speaker_notes(slide, notes: str | None) -> None:
+    if not notes:
+        return
+    notes_slide = slide.notes_slide
+    notes_slide.notes_text_frame.text = notes
+
+
+def _render_custom_slide_body(
+    slide,
+    spec: dict,
+    geom: SlideGeometry,
+    palette: ThemePalette,
+) -> None:
+    layout = spec.get("layout", "bullets")
+    top = geom.content_top + 0.15
+    avail_h = geom.content_bottom - top
+
+    if layout == "bullets":
+        items = spec.get("items", [])
+        _add_bullets(
+            slide,
+            geom.margin_x,
+            top + 0.10,
+            geom.content_width,
+            avail_h - 0.15,
+            items,
+            palette,
+            font_size=float(spec.get("font_size", 17)),
+            space_after=float(spec.get("space_after", 14)),
+        )
+    elif layout == "two_column":
+        gap = 0.42
+        col_w = (geom.content_width - gap) / 2.0
+        for idx, side_key in enumerate(("left", "right")):
+            col = spec.get(side_key, {})
+            x = geom.margin_x + idx * (col_w + gap)
+            style = col.get("style", "block")
+            _add_block_card(
+                slide,
+                x,
+                top + 0.10,
+                col_w,
+                min(4.35, avail_h - 0.15),
+                col.get("title", ""),
+                col.get("items", []),
+                palette,
+                example_style=(style == "example"),
+            )
+    elif layout == "table":
+        headers = spec.get("headers", [])
+        rows = spec.get("rows", [])
+        if not headers:
+            raise ValueError("table 版式必须提供非空的 headers 字段")
+        tbl_h = min(4.0, max(1.6, 0.55 * (len(rows) + 1)))
+        tbl_shape = slide.shapes.add_table(
+            len(rows) + 1,
+            len(headers),
+            Inches(geom.margin_x),
+            Inches(top + 0.15),
+            Inches(geom.content_width),
+            Inches(tbl_h),
+        )
+        table = tbl_shape.table
+        for c, h_text in enumerate(headers):
+            cell = table.cell(0, c)
+            cell.fill.solid()
+            cell.fill.fore_color.rgb = palette.primary
+            cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+            p = cell.text_frame.paragraphs[0]
+            p.alignment = PP_ALIGN.CENTER
+            r = p.add_run()
+            r.text = str(h_text)
+            r.font.name = DEFAULT_FONT
+            r.font.size = Pt(14)
+            r.font.bold = True
+            r.font.color.rgb = palette.white
+        for r_idx, row_vals in enumerate(rows, start=1):
+            bg = palette.tint if r_idx % 2 == 1 else palette.white
+            for c_idx, val in enumerate(row_vals):
+                if c_idx >= len(headers):
+                    break
+                cell = table.cell(r_idx, c_idx)
+                cell.fill.solid()
+                cell.fill.fore_color.rgb = bg
+                cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+                p = cell.text_frame.paragraphs[0]
+                p.alignment = PP_ALIGN.CENTER if c_idx == 0 else PP_ALIGN.LEFT
+                r = p.add_run()
+                r.text = str(val)
+                r.font.name = DEFAULT_FONT
+                r.font.size = Pt(13)
+                r.font.bold = c_idx == 0
+                r.font.color.rgb = palette.primary if c_idx == 0 else palette.text
+        caption = spec.get("caption", "")
+        if caption:
+            _set_textbox_text(
+                slide,
+                geom.margin_x,
+                top + 0.25 + tbl_h,
+                geom.content_width,
+                0.35,
+                caption,
+                font_size=12,
+                color=palette.muted,
+                align=PP_ALIGN.CENTER,
+            )
+    elif layout == "figure":
+        img_str = spec.get("image")
+        if not img_str:
+            raise ValueError("figure 版式必须提供 image 路径")
+        img_path = _validate_logo_path(img_str)
+        assert img_path is not None
+        items = spec.get("items", [])
+        caption = spec.get("caption", "")
+        cap_h = 0.36 if caption else 0.0
+        if items:
+            # Left image + right bullet commentary
+            img_w = geom.content_width * 0.56
+            text_w = geom.content_width - img_w - 0.38
+            _place_picture_fitted(
+                slide,
+                img_path,
+                height_in=avail_h - cap_h - 0.20,
+                max_width_in=img_w,
+                center_x=geom.margin_x + img_w / 2.0,
+                center_y=top + (avail_h - cap_h) / 2.0,
+            )
+            if caption:
+                _set_textbox_text(
+                    slide,
+                    geom.margin_x,
+                    geom.content_bottom - cap_h,
+                    img_w,
+                    cap_h,
+                    caption,
+                    font_size=11.5,
+                    color=palette.muted,
+                    align=PP_ALIGN.CENTER,
+                )
+            _add_bullets(
+                slide,
+                geom.margin_x + img_w + 0.38,
+                top + 0.18,
+                text_w,
+                avail_h - 0.25,
+                items,
+                palette,
+                font_size=15,
+                space_after=12,
+            )
+        else:
+            _place_picture_fitted(
+                slide,
+                img_path,
+                height_in=avail_h - cap_h - 0.20,
+                max_width_in=geom.content_width,
+                center_x=geom.width / 2.0,
+                center_y=top + (avail_h - cap_h) / 2.0,
+            )
+            if caption:
+                _set_textbox_text(
+                    slide,
+                    geom.margin_x,
+                    geom.content_bottom - cap_h,
+                    geom.content_width,
+                    cap_h,
+                    caption,
+                    font_size=12,
+                    color=palette.muted,
+                    align=PP_ALIGN.CENTER,
+                )
+    elif layout == "code":
+        lead = spec.get("lead", "")
+        code_top = top + (0.65 if lead else 0.15)
+        if lead:
+            _set_textbox_text(
+                slide,
+                geom.margin_x,
+                top + 0.05,
+                geom.content_width,
+                0.50,
+                lead,
+                font_size=15,
+                color=palette.text,
+                align=PP_ALIGN.LEFT,
+            )
+        code_h = max(1.8, geom.content_bottom - code_top - 0.20)
+        _add_rect(slide, geom.margin_x, code_top, geom.content_width, code_h, RGBColor(0xF6, 0xF8, 0xFC), border=palette.border)
+        _add_rect(slide, geom.margin_x, code_top, 0.08, code_h, palette.primary)
+        _set_textbox_text(
+            slide,
+            geom.margin_x + 0.24,
+            code_top + 0.14,
+            geom.content_width - 0.36,
+            code_h - 0.28,
+            spec.get("code", ""),
+            font_size=float(spec.get("font_size", 12.5)),
+            color=palette.text,
+            align=PP_ALIGN.LEFT,
+            anchor=MSO_ANCHOR.MIDDLE,
+            font_name=MONO_FONT,
+        )
+    else:
+        raise ValueError(f"未知自定义页版式：{layout!r}（支持 bullets / two_column / table / figure / code）")
+
+
+def _build_from_slides_spec(
+    prs: Presentation,
+    geom: SlideGeometry,
+    palette: ThemePalette,
+    config: DeckConfig,
+    logo_path: pathlib.Path | None,
+    header_logo_path: pathlib.Path | None,
+) -> Presentation:
+    spec = config.slides_spec or {}
+    raw_sections = spec.get("sections", [])
+    include_cover = bool(spec.get("include_cover", True))
+    include_outline = bool(spec.get("include_outline", True))
+    include_thanks = bool(spec.get("include_thanks", True))
+
+    sections = [(s.get("name", f"章节 {i+1}"), len(s.get("slides", []))) for i, s in enumerate(raw_sections)]
+    content_count = sum(cnt for _, cnt in sections)
+    total_pages = (1 if include_cover else 0) + (1 if include_outline else 0) + content_count + (1 if include_thanks else 0)
+
+    page_num = 1
+    if include_cover:
+        _build_cover_slide(prs, geom, palette, config, sections, logo_path, total_pages)
+        _set_speaker_notes(prs.slides[-1], spec.get("cover_notes"))
+        page_num += 1
+
+    if include_outline:
+        _build_outline_slide(prs, geom, palette, config, sections, page_num, total_pages)
+        _set_speaker_notes(prs.slides[-1], spec.get("outline_notes"))
+        page_num += 1
+
+    for sec_idx, sec in enumerate(raw_sections):
+        for dot_idx, slide_spec in enumerate(sec.get("slides", [])):
+            slide = _prepare_content_slide(
+                prs,
+                geom,
+                palette,
+                config,
+                sections,
+                sec_idx,
+                dot_idx,
+                slide_spec.get("title", ""),
+                slide_spec.get("subsection", ""),
+                slide_spec.get("subsubsection", ""),
+                page_num,
+                total_pages,
+                logo_path,
+                header_logo_path,
+            )
+            _render_custom_slide_body(slide, slide_spec, geom, palette)
+            _set_speaker_notes(slide, slide_spec.get("notes"))
+            page_num += 1
+
+    if include_thanks:
+        _build_thanks_slide(prs, geom, palette, config, sections, page_num, total_pages)
+        thanks_text = spec.get("thanks_text")
+        if thanks_text:
+            for sh in prs.slides[-1].shapes:
+                if sh.has_text_frame and sh.text_frame.text == "Thanks!":
+                    sh.text_frame.paragraphs[0].runs[0].text = thanks_text
+        _set_speaker_notes(prs.slides[-1], spec.get("thanks_notes"))
+
+    return prs
+
+
 def build_presentation(config: DeckConfig) -> Presentation:
     palette = resolve_palette(
         theme=config.theme,
@@ -735,6 +1005,9 @@ def build_presentation(config: DeckConfig) -> Presentation:
     master_bg = prs.slide_master.background.fill
     master_bg.solid()
     master_bg.fore_color.rgb = palette.white
+
+    if config.slides_spec is not None:
+        return _build_from_slides_spec(prs, geom, palette, config, logo_path, header_logo_path)
 
     if config.mode == "starter":
         sections = [("示例章节", 1)]

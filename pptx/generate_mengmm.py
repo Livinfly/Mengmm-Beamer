@@ -46,6 +46,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--watermark-opacity", type=float, default=None, help="水印不透明度 0.0~1.0（默认 0.08）")
     parser.add_argument("--frame-separator", type=str, default=None, help="页码分隔符（默认 /）")
     parser.add_argument("--mode", choices=VALID_MODES, default=None, help="生成模式：demo（完整展示）或 starter（精简起步）")
+    parser.add_argument("--slides-json", type=str, default=None, help="自定义页面内容 JSON 路径（支持 bullets/two_column/table/figure/code 与演讲备注）")
     parser.add_argument("--output", "-o", type=str, default=None, help="输出 .pptx 路径")
     return parser
 
@@ -90,6 +91,12 @@ def load_config(args: argparse.Namespace) -> tuple[DeckConfig, pathlib.Path]:
         val = getattr(args, field, None)
         if val is not None:
             normalized[field] = val
+
+    if args.slides_json:
+        slides_path = pathlib.Path(args.slides_json)
+        if not slides_path.is_file():
+            raise FileNotFoundError(f"找不到 slides JSON 文件：{slides_path}")
+        normalized["slides_spec"] = json.loads(slides_path.read_text(encoding="utf-8"))
 
     config = DeckConfig(**normalized)
     default_out = f"mengmm_{'16x9' if config.aspect_ratio == '16-9' else '4x3'}.pptx"

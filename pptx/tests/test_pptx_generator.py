@@ -213,3 +213,92 @@ def test_footline_page_numbers_and_cli(tmp_path: pathlib.Path, sample_logo: path
         assert f"{idx} / {total}" in txt
         assert "测试作者" in txt
         assert "测试机构" in txt
+
+
+def test_custom_slides_json_and_speaker_notes(tmp_path: pathlib.Path, sample_logo: pathlib.Path):
+    chart_path = tmp_path / "chart.png"
+    Image.new("RGB", (600, 400), (25, 25, 112)).save(chart_path)
+
+    slides_json = tmp_path / "deck.json"
+    slides_json.write_text(
+        json.dumps(
+            {
+                "include_cover": True,
+                "include_outline": True,
+                "include_thanks": True,
+                "thanks_text": "Q & A",
+                "sections": [
+                    {
+                        "name": "背景与架构",
+                        "slides": [
+                            {
+                                "title": "项目痛点",
+                                "subsection": "1. 背景",
+                                "layout": "bullets",
+                                "items": ["延迟偏高", "运维成本高"],
+                                "notes": "第一页讲稿：用 60 秒说明业务痛点。",
+                            },
+                            {
+                                "title": "方案权衡",
+                                "layout": "two_column",
+                                "left": {"title": "方案 A", "items": ["快", "省"], "style": "block"},
+                                "right": {"title": "方案 B", "items": ["稳", "通用"], "style": "example"},
+                                "notes": "第二页讲稿：对比两种技术路线。",
+                            },
+                        ],
+                    },
+                    {
+                        "name": "指标与代码",
+                        "slides": [
+                            {
+                                "title": "核心性能对比",
+                                "layout": "table",
+                                "headers": ["指标", "旧版本", "新版本"],
+                                "rows": [["P99 延迟", "180ms", "42ms"], ["吞吐量", "1.2k", "4.8k"]],
+                                "caption": "来源：压测报告 v2",
+                            },
+                            {
+                                "title": "压测曲线",
+                                "layout": "figure",
+                                "image": str(chart_path),
+                                "caption": "图 1：延迟分布",
+                                "items": ["P99 下降 76%", "CPU 降低 30%"],
+                            },
+                            {
+                                "title": "启动命令",
+                                "layout": "code",
+                                "lead": "本地一键启动：",
+                                "code": "python3 generate_mengmm.py --slides-json deck.json",
+                            },
+                        ],
+                    },
+                ],
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+
+    out_file = tmp_path / "custom_deck.pptx"
+    rc = cli_main(
+        [
+            "--title", "架构评审汇报",
+            "--author", "工程师",
+            "--institute", "研发中心",
+            "--theme", "blue",
+            "--depth", "light",
+            "--logo", str(sample_logo),
+            "--slides-json", str(slides_json),
+            "--output", str(out_file),
+        ]
+    )
+    assert rc == 0
+    prs = Presentation(str(out_file))
+    # 1 cover + 1 outline + 5 content + 1 thanks = 8 slides
+    assert len(prs.slides) == 8
+    assert prs.slides[2].notes_slide.notes_text_frame.text == "第一页讲稿：用 60 秒说明业务痛点。"
+    assert prs.slides[3].notes_slide.notes_text_frame.text == "第二页讲稿：对比两种技术路线。"
+    assert "Q & A" in _all_text(prs.slides[7])
+    # Figure slide (index 5) should contain header-right logo + figure image = 2 pictures
+    assert len(_pictures_on_slide(prs.slides[5])) == 2
+
