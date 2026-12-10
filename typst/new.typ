@@ -10,8 +10,8 @@
   theme: "blue",                    // blue | red | purple | black | brown | green | teal
   depth: "standard",                // light | standard | deep
   // custom-color: rgb("#2C3E50"),  // 可选：自定义主色，优先级高于 theme + depth
-  // logo: "../assets/logos/school.png",             // 可选：主 Logo（留空则隐藏）
-  // header-logo: "../assets/logos/school_white.png",// 可选：深色标题栏反白 Logo
+  // logo: "../assets/logos/pku_logo.svg",             // 可选：主 Logo（取消注释即可体验内置 PKU 校徽）
+  // header-logo: "../assets/logos/pku_logo_white.svg",// 可选：深色标题栏反白 Logo
   // cover-logo-pos: "bottom-center",                // bottom-center|top-center|top-left|top-right|bottom-left|bottom-right|none
   // content-logo-pos: "header-right",               // header-right|top-right|bottom-right|bottom-left|watermark|none
   // cover-logo-height: 1.2cm,

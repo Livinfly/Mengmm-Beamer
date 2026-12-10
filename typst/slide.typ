@@ -10,8 +10,8 @@
   theme: "blue",                    // blue | red | purple | black | brown | green | teal
   depth: "standard",                // light | standard | deep
   // custom-color: rgb("#2C3E50"),
-  // logo: "../assets/logos/school.png",
-  // header-logo: "../assets/logos/school_white.png",
+  // logo: "../assets/logos/pku_logo.svg",
+  // header-logo: "../assets/logos/pku_logo_white.svg",
   // cover-logo-pos: "bottom-center",
   // content-logo-pos: "header-right",
 )

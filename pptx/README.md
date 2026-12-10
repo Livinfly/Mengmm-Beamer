@@ -8,7 +8,8 @@
 - `mengmm_4x3.pptx`：预生成的 **4:3 经典比例** 即用模板
 - `generate_mengmm.py`：命令行生成器（支持 CLI 参数与 `--config` JSON 配置）
 - `themes.py` / `layouts.py`：配色引擎与页面布局渲染模块
-- `config.example.json`：完整配置示例
+- `config.example.json`：完整主题/元信息配置示例
+- `slides.example.json`：开箱即用的自定义页面 JSON 示例（覆盖 `bullets` / `two_column` / `table` / `figure` / `code` 与演讲者备注，复制修改即可一键生成）
 - `requirements.txt`：依赖清单（`python-pptx`、`Pillow`）
 
 ## 直接使用
@@ -40,9 +41,12 @@ python3 generate_mengmm.py \
   --content-logo-pos header-right \
   --output my_slides.pptx
 
-# 示例 2：使用 JSON 配置文件或自定义页面内容 JSON（支持 bullets/two_column/table/figure/code 与演讲者备注）
-python3 generate_mengmm.py --config config.example.json
-python3 generate_mengmm.py --slides-json my_deck.json --theme red --depth standard --output my_deck.pptx
+# 示例 2：使用 JSON 配置文件或自定义页面内容 JSON（开箱即用，仓库根目录执行）
+uv run --with python-pptx --with pillow python3 pptx/generate_mengmm.py \
+  --theme red --depth standard \
+  --logo assets/logos/pku_logo.png --header-logo assets/logos/pku_logo_white.png \
+  --slides-json pptx/slides.example.json \
+  --output my_deck.pptx
 
 # 示例 3：通过 uv 免安装直接运行
 uv run --with python-pptx --with pillow python3 generate_mengmm.py --theme green --depth standard --output green_slides.pptx

@@ -1,0 +1,13 @@
+{
+  "type": "grouped_bar",
+  "title": "基准方法与本方案关键指标对比（示例）",
+  "categories": ["任务 A", "任务 B", "任务 C"],
+  "series": [
+    {"name": "Baseline-1", "values": [71.2, 68.4, 74.0], "highlight": false},
+    {"name": "Baseline-2", "values": [74.5, 71.1, 76.8], "highlight": false},
+    {"name": "Ours", "values": [81.6, 79.3, 84.2], "highlight": true}
+  ],
+  "ylabel": "Score (%)",
+  "show_values": true,
+  "value_format": "{:.1f}"
+}

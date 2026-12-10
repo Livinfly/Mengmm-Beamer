@@ -1,0 +1,95 @@
+{
+  "include_cover": true,
+  "include_outline": true,
+  "include_thanks": true,
+  "thanks_text": "Thanks!",
+  "cover_notes": "开场 30 秒：介绍汇报主题、背景与核心结论。",
+  "outline_notes": "30 秒带过目录结构，预告重点在第二部分。",
+  "sections": [
+    {
+      "name": "背景与目标",
+      "slides": [
+        {
+          "title": "项目背景与核心目标",
+          "subsection": "1. 问题定义",
+          "subsubsection": "",
+          "layout": "bullets",
+          "items": [
+            "痛点：现有流程格式割裂，跨团队协作反复调版式",
+            "目标：统一视觉规范，一套配置同步输出多端演示文稿",
+            "范围：覆盖学术答辩、技术评审、业务总结与教学课件"
+          ],
+          "notes": "用 1 分钟讲清为什么要做这件事以及预期收益。"
+        },
+        {
+          "title": "方案对比与选型权衡",
+          "subsection": "2. 方案对比",
+          "subsubsection": "",
+          "layout": "two_column",
+          "left": {
+            "title": "纯手动排版（基线）",
+            "style": "example",
+            "items": [
+              "灵活度高，但难以保证团队风格一致",
+              "每次增删章节都需手动调整页码与进度条",
+              "文字与版本 Diff 困难"
+            ]
+          },
+          "right": {
+            "title": "Mengmm 模板驱动（推荐）",
+            "style": "block",
+            "items": [
+              "版式与内容解耦，改 JSON/源码即可一键重生成",
+              "7 色系 × 3 深度 + 多位置校徽 Logo 统一托管",
+              "原生支持 PowerPoint 演讲者备注与导出"
+            ]
+          },
+          "notes": "重点强调左右两种方案在长期维护成本上的差异。"
+        }
+      ]
+    },
+    {
+      "name": "数据与示例",
+      "slides": [
+        {
+          "title": "关键指标对比",
+          "subsection": "1. 效果评估",
+          "subsubsection": "a. 效率数据",
+          "layout": "table",
+          "headers": ["指标", "传统手动方式", "Mengmm 方案", "提升幅度"],
+          "rows": [
+            ["首版搭建耗时", "120 分钟", "15 分钟", "-87.5%"],
+            ["全局换色/换 Logo", "30 分钟", "5 秒", "-99.7%"],
+            ["跨格式复用率", "低（需重做）", "高（三端一致）", "显著提升"]
+          ],
+          "caption": "注：示例数据，可直接替换为你的实验结果或业务 KPI",
+          "notes": "提醒听众关注换色与跨格式复用的效率提升。"
+        },
+        {
+          "title": "图文混排示例（左图右文）",
+          "subsection": "2. 图表嵌入",
+          "subsubsection": "",
+          "layout": "figure",
+          "image": "assets/logos/pku_logo.png",
+          "caption": "图 1：可将此处替换为 theme_chart.py 或 crop_pdf_figure.py 产出的图片",
+          "items": [
+            "figure 版式支持纯大图或左图右文两种布局",
+            "传入 items 数组时自动切换为左侧 56% 图 + 右侧要点解读",
+            "图片自动按纵横比等比缩放，不拉伸变形"
+          ],
+          "notes": "展示图文混排页如何直接引用本地 PNG 图表。"
+        },
+        {
+          "title": "一键生成命令示例",
+          "subsection": "3. 快速上手",
+          "subsubsection": "",
+          "layout": "code",
+          "lead": "克隆仓库后，复制并修改本 JSON 文件，在仓库根目录运行：",
+          "code": "uv run --with python-pptx --with pillow python3 pptx/generate_mengmm.py \\\n  --title \"我的汇报\" --author \"作者\" --institute \"北京大学\" \\\n  --theme red --depth standard \\\n  --logo assets/logos/pku_logo.png \\\n  --header-logo assets/logos/pku_logo_white.png \\\n  --slides-json pptx/slides.example.json \\\n  --output my_deck.pptx",
+          "notes": "演示一条命令即可生成带校徽和演讲备注的成品 PPTX。"
+        }
+      ]
+    }
+  ],
+  "thanks_notes": "感谢聆听，欢迎提问交流。"
+}
