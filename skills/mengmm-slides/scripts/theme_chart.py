@@ -187,8 +187,11 @@ def render_chart(
 
         ax.set_xticks(base_x)
         ax.set_xticklabels(categories)
+        max_val = max((v for s in series_list for v in s["values"]), default=1.0)
+        if max_val > 0:
+            ax.set_ylim(0, max_val * 1.18)
         ax.grid(axis="y", linestyle="--", alpha=0.35, color="#CBD5E1", zorder=0)
-        ax.legend(frameon=False, loc="upper left", ncol=min(4, n_series), fontsize=9.5)
+        ax.legend(frameon=False, loc="lower left", bbox_to_anchor=(0.0, 1.01), ncol=min(4, n_series), fontsize=9.5)
 
     elif chart_type == "line":
         x_vals = spec["x"]
@@ -217,7 +220,8 @@ def render_chart(
         raise ValueError(f"不支持的图表类型：{chart_type!r}（支持 bar / horizontal_bar / grouped_bar / line）")
 
     if title:
-        ax.set_title(title, fontsize=13, fontweight="bold", color=dark, pad=12, loc="left")
+        title_pad = 28 if chart_type == "grouped_bar" else 12
+        ax.set_title(title, fontsize=13, fontweight="bold", color=dark, pad=title_pad, loc="left")
     if xlabel:
         ax.set_xlabel(xlabel, fontsize=10.5, color="#334155")
     if ylabel:

@@ -8,6 +8,18 @@
 
 ---
 
+## 效果预览
+
+### 经典骨架与核心组件（`Blue / Standard · 16:9`）
+
+![Mengmm 基础版式效果总览](assets/previews/overview_grid.png)
+
+### 多主题配色深度与可选学校 / 组织 Logo 位置
+
+![Mengmm 多主题与多位置 Logo 预览](assets/previews/themes_gallery.png)
+
+---
+
 ## 目录结构
 
 ```text
@@ -156,6 +168,8 @@ cd Mengmm-Beamer
   - `skills/mengmm-slides/scripts/theme_chart.py`：自动同步 Mengmm 7×3 主题色的矢量 PDF + 300 DPI PNG 数据图生成器（示例：`skills/mengmm-slides/examples/chart.example.json`）。
   - `skills/mengmm-slides/scripts/crop_pdf_figure.py`：高分辨率裁切任意 PDF 图表并自动去白边。
   - `skills/mengmm-slides/scripts/render_preview.py`：将编译后的 PDF 渲染为逐页 PNG + 拼图总览图，用于交付前防溢出自检。
+
+![Mengmm 配色同步数据图预览](assets/previews/chart_demo.png)
 - **推荐搭配的社区配图 Skill**：
   - 论文数据图：[bigohofone/paper-figure-skill](https://github.com/bigohofone/paper-figure-skill)
   - 纯矢量方法架构图：[WonJeong0913/paper-figure](https://github.com/WonJeong0913/paper-figure)

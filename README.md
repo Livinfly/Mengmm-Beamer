@@ -8,6 +8,18 @@ Evolved from [**tuna/THU-Beamer-Theme**](https://github.com/tuna/THU-Beamer-Them
 
 ---
 
+## Visual Preview
+
+### Classic Layout & Core Components (`Blue / Standard · 16:9`)
+
+![Mengmm Overview Preview](assets/previews/overview_grid.png)
+
+### Multi-Theme Depths & Optional School / Organization Logo Positions
+
+![Mengmm Themes and Logo Gallery](assets/previews/themes_gallery.png)
+
+---
+
 ## Directory Layout
 
 ```text
@@ -156,6 +168,8 @@ This repository ships with a full-scenario presentation Agent Skill at [`skills/
   - `skills/mengmm-slides/scripts/theme_chart.py` — Palette-synced vector `.pdf` + 300 DPI `.png` chart generator (sample: `skills/mengmm-slides/examples/chart.example.json`).
   - `skills/mengmm-slides/scripts/crop_pdf_figure.py` — High-DPI PDF figure/table cropper with automatic whitespace trimming.
   - `skills/mengmm-slides/scripts/render_preview.py` — Renders PDF slides to PNGs + contact-sheet grid for visual QA before delivery.
+
+![Palette-Synced Chart Preview](assets/previews/chart_demo.png)
 - **Recommended Companion Community Skills**:
   - Scientific plots: [bigohofone/paper-figure-skill](https://github.com/bigohofone/paper-figure-skill)
   - Vector architecture diagrams: [WonJeong0913/paper-figure](https://github.com/WonJeong0913/paper-figure)
