@@ -264,7 +264,12 @@
 #let mengmm-theme(
   title: "题目",
   subtitle: none,
+  subtitle2: none,
+  subtitle3: none,
+  subtitle4: none,
+  subtitle5: none,
   author: "作者",
+  presenter: none,
   institute: "机构",
   date: datetime.today().display("[year]年[month]月[day]日"),
   short-title: auto,
@@ -274,6 +279,9 @@
   theme: "blue",
   depth: "standard",
   custom-color: none,
+  font: auto,
+  font-size: 13.5pt,
+  cover-note: none,
   logo: none,
   header-logo: none,
   cover-logo-pos: "bottom-center",
@@ -294,18 +302,39 @@
   let palette = resolve-palette(theme: theme, depth: depth, custom-color: custom-color)
   let page-width = if aspect-ratio == "16-9" { 25.4cm } else { 19.05cm }
   let page-height = 14.2875cm
+  let default-fonts = (
+    "PingFang SC",
+    "Hiragino Sans GB",
+    "Noto Sans CJK SC",
+    "Source Han Sans SC",
+    "Microsoft YaHei",
+    "Heiti SC",
+    "Libertinus Sans",
+  )
+  let resolved-font = if font == auto { default-fonts } else { font }
 
   let cfg = (
     title: title,
     subtitle: subtitle,
+    subtitle2: subtitle2,
+    subtitle3: subtitle3,
+    subtitle4: subtitle4,
+    subtitle5: subtitle5,
     author: author,
+    presenter: presenter,
     institute: institute,
     date: date,
     short-title: if short-title == auto { title } else { short-title },
-    short-author: if short-author == auto { author } else { short-author },
-    short-institute: if short-institute == auto { institute } else { short-institute },
+    short-author: if short-author == auto {
+      if presenter != none { presenter } else if author != none { author } else { "" }
+    } else { short-author },
+    short-institute: if short-institute == auto {
+      if institute != none { institute } else { "" }
+    } else { short-institute },
     aspect-ratio: aspect-ratio,
     palette: palette,
+    font-size: font-size,
+    cover-note: cover-note,
     logo: logo,
     header-logo: header-logo,
     cover-logo-pos: cover-logo-pos,
@@ -318,7 +347,14 @@
 
   _cfg.update(cfg)
 
-  set document(title: title, author: author)
+  let doc-author = if type(presenter) == str {
+    presenter
+  } else if type(author) == str {
+    author
+  } else {
+    ""
+  }
+  set document(title: if type(title) == str { title } else { "" }, author: doc-author)
   set page(
     width: page-width,
     height: page-height,
@@ -331,16 +367,8 @@
   )
 
   set text(
-    font: (
-      "PingFang SC",
-      "Hiragino Sans GB",
-      "Noto Sans CJK SC",
-      "Source Han Sans SC",
-      "Microsoft YaHei",
-      "Heiti SC",
-      "Libertinus Sans",
-    ),
-    size: 13.5pt,
+    font: resolved-font,
+    size: font-size,
     fill: palette.text,
     lang: "zh",
   )
@@ -438,6 +466,13 @@
     let show-top-logo = cfg.logo != none and cfg.cover-logo-pos == "top-center"
     let show-bottom-logo = cfg.logo != none and cfg.cover-logo-pos == "bottom-center"
 
+    let extra-subtitles = (
+      (val: cfg.subtitle2, size: 11.5pt, alpha: 18%),
+      (val: cfg.subtitle3, size: 11pt, alpha: 24%),
+      (val: cfg.subtitle4, size: 10.5pt, alpha: 28%),
+      (val: cfg.subtitle5, size: 10.5pt, alpha: 28%),
+    ).filter(item => item.val != none and item.val != "")
+
     block(
       width: 100%,
       height: 100%,
@@ -453,18 +488,58 @@
           radius: 1.5pt,
           align(center, stack(
             dir: ttb,
-            spacing: 0.35cm,
+            spacing: 0.30cm,
             text(size: 23pt, weight: "semibold", fill: white, cfg.title),
-            ..if cfg.subtitle != none {
-              (text(size: 15pt, fill: white.transparentize(8%), cfg.subtitle),)
+            ..if cfg.subtitle != none and cfg.subtitle != "" {
+              (text(size: 14.5pt, fill: white.transparentize(6%), cfg.subtitle),)
+            } else { () },
+            ..if extra-subtitles.len() > 0 {
+              (
+                pad(
+                  top: 0.14cm,
+                  stack(
+                    dir: ttb,
+                    spacing: 0.18cm,
+                    ..extra-subtitles.map(item => text(
+                      size: item.size,
+                      fill: white.transparentize(item.alpha),
+                      item.val,
+                    )),
+                  ),
+                ),
+              )
             } else { () },
           ))
         ),
-        v(0.2cm),
-        text(size: 15pt, fill: palette.text, cfg.author),
-        text(size: 12pt, fill: palette.muted, cfg.institute),
-        text(size: 13pt, fill: palette.text, cfg.date),
-        ..if show-bottom-logo { (v(0.1cm), _render-logo(cfg.logo, height: cfg.cover-logo-height)) } else { () },
+        0.72cm,
+        ..if cfg.presenter != none {
+          (
+            ..if cfg.author != none and cfg.author != "" {
+              (text(size: 12pt, fill: palette.muted, cfg.author),)
+            } else { () },
+            ..if cfg.institute != none and cfg.institute != "" {
+              (text(size: 11.5pt, fill: palette.muted, cfg.institute),)
+            } else { () },
+            0.38cm,
+            text(size: 15pt, fill: palette.text, cfg.presenter),
+          )
+        } else {
+          (
+            ..if cfg.author != none and cfg.author != "" {
+              (text(size: 15pt, fill: palette.text, cfg.author),)
+            } else { () },
+            ..if cfg.institute != none and cfg.institute != "" {
+              (text(size: 12pt, fill: palette.muted, cfg.institute),)
+            } else { () },
+          )
+        },
+        ..if cfg.cover-note != none {
+          (text(size: 11pt, fill: palette.muted, cfg.cover-note),)
+        } else { () },
+        ..if cfg.date != none and cfg.date != "" {
+          (text(size: 13pt, fill: palette.text, cfg.date),)
+        } else { () },
+        ..if show-bottom-logo { (0.1cm, _render-logo(cfg.logo, height: cfg.cover-logo-height)) } else { () },
       ))
     )
   }
@@ -626,7 +701,9 @@
 // 5. 内容排版组件（block / exampleblock / 多栏）
 // ============================================================
 #let block-box(title: none, body) = context {
-  let palette = _cfg.get().palette
+  let cfg = _cfg.get()
+  let palette = cfg.palette
+  let hdr-size = calc.max(12.5pt, cfg.font-size * 0.93)
   block(
     width: 100%,
     spacing: 0.7em,
@@ -641,7 +718,7 @@
           width: 100%,
           fill: palette.primary,
           inset: (x: 0.7em, y: 0.42em),
-          text(size: 12.5pt, weight: "semibold", fill: white, title),
+          text(size: hdr-size, weight: "semibold", fill: white, title),
         ),)
       } else { () },
       block(
@@ -655,7 +732,9 @@
 }
 
 #let example-block(title: none, body) = context {
-  let palette = _cfg.get().palette
+  let cfg = _cfg.get()
+  let palette = cfg.palette
+  let hdr-size = calc.max(14pt, cfg.font-size * 1.04)
   block(
     width: 100%,
     spacing: 0.75em,
@@ -663,7 +742,7 @@
       dir: ttb,
       spacing: 0.35em,
       ..if title != none {
-        (text(size: 14pt, weight: "semibold", fill: palette.primary, title),)
+        (text(size: hdr-size, weight: "semibold", fill: palette.primary, title),)
       } else { () },
       block(width: 100%, inset: (left: 0.2em), body),
     ),

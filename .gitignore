@@ -17,5 +17,8 @@ __pycache__/
 *.fdb_latexmk
 *.synctex.gz
 
+# Generated decks & previews
+out/
+
 # OS
 .DS_Store

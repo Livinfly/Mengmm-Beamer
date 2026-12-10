@@ -133,3 +133,8 @@ def test_skill_md_structure_and_links():
     assert "description:" in text
     assert (SKILL_DIR / "references" / "scenarios.md").is_file()
     assert (SKILL_DIR / "references" / "layout-and-qa.md").is_file()
+    # Ensure template-reuse guardrail and new native layouts are documented
+    assert "figure_top" in text
+    assert "dual_figure" in text
+    assert "--font-scale" in text
+

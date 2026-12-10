@@ -37,6 +37,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--theme", choices=VALID_THEMES, default=None, help="主题色系（默认 blue）")
     parser.add_argument("--depth", choices=VALID_DEPTHS, default=None, help="主题色深度档位（默认 standard）")
     parser.add_argument("--custom-color", type=str, default=None, help="自定义 6 位 Hex 主色（如 #2C3E50）")
+    parser.add_argument("--font", type=str, default=None, help="正文字体名（如 Microsoft YaHei / PingFang SC）")
+    parser.add_argument("--font-scale", type=float, default=None, help="正文字号倍率（默认 1.0，范围 0.6~2.0）")
     parser.add_argument("--logo", type=str, default=None, help="主 Logo 图片路径（不填则完全隐藏）")
     parser.add_argument("--header-logo", type=str, default=None, help="深色标题栏反白 Logo 路径（可选，默认复用 --logo）")
     parser.add_argument("--cover-logo-pos", choices=VALID_COVER_LOGO_POS, default=None, help="封面 Logo 位置")
@@ -77,6 +79,8 @@ def load_config(args: argparse.Namespace) -> tuple[DeckConfig, pathlib.Path]:
         "theme",
         "depth",
         "custom_color",
+        "font",
+        "font_scale",
         "logo",
         "header_logo",
         "cover_logo_pos",

@@ -47,13 +47,19 @@ typst compile new.typ
 
 #show: mengmm-theme.with(
   title: "我的学术报告",
-  subtitle: "基于 Mengmm Typst 主题",
-  author: "作者",
-  institute: "北京大学",
+  subtitle: "基于 Mengmm Typst 主题",                   // 副标题 1（可选，显示在深色标题卡内）
+  // subtitle2: "原论文作者（可选）",                   // 副标题 2~5（可选，依次显示在标题卡内，适合放论文作者、机构、链接等）
+  // subtitle3: "原论文机构（可选）",
+  // subtitle4: "arXiv / DOI / 项目页（可选）",
+  // subtitle5: "课程编号 / 版本备注（可选）",
+  author: "汇报人：张三",                               // 位于副标题信息之下、时间之上
+  institute: "北京大学",                               // 可设为 none 隐藏
   aspect-ratio: "16-9",                                // "16-9"（默认）| "4-3"
   theme: "red",                                        // blue | red | purple | black | brown | green | teal
   depth: "standard",                                   // light | standard | deep
   // custom-color: rgb("#2C3E50"),                     // 可选自定义色
+  // font: "Microsoft YaHei",                          // 可选正文字体（默认自动回退系统中文无衬线）
+  // font-size: 13.5pt,                                // 可选正文字号（默认 13.5pt）
   logo: "../assets/logos/pku_logo.svg",                // 主 Logo（留空或 none 则隐藏）
   header-logo: "../assets/logos/pku_logo_white.svg",   // 深色标题栏专用反白 Logo（可选）
   cover-logo-pos: "bottom-center",                     // bottom-center|top-center|top-left|top-right|bottom-left|bottom-right|none

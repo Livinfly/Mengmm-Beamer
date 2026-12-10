@@ -13,7 +13,14 @@ description: >-
 
 将论文、技术文档、业务数据或提纲组织为视觉统一的 **Mengmm** 演示文稿，驱动 **Typst**、**LaTeX Beamer** 或 **PowerPoint (.pptx)** 产出成品，并配套数据图表、原图裁切、逐页讲稿与渲染质检。
 
-**核心原则：版式交给模板与脚本，叙事与内容交给模型；上页数字必须有据可查，渲染验收通过才交付。**
+**核心原则：版式交给原生模板与脚本，叙事与内容交给模型；严禁绕开原生模板另起炉灶重画 UI；上页数字必须有据可查，渲染验收通过才交付。**
+
+## 0. 模板复用铁律（防跑偏红线）
+
+- **必须直接调用仓库原生模板**：Typst 必须 `#import "typst/mengmm.typ": *` 并使用 `#show: mengmm-theme.with(...)`；PPTX 必须通过 `pptx/generate_mengmm.py --slides-json` 生成；LaTeX 必须使用 `latex/Mengmm.sty`。
+- **禁止重画自定义 UI 框架**：不得为满足个别格式要求而弃用模板去写自定义卡片脚本、浅灰背景 Dashboard、大圆角胶囊、或自绘页眉页脚，始终保持 Mengmm 纯白通透的经典 Beamer 视觉体系。
+- **字体/字号定制走原生参数**：如需微软雅黑或放大字号，直接传 Typst 的 `font` / `font-size` 或 PPTX 的 `--font` / `--font-scale`，不要魔改模板样式。
+- **原图保持纯净，避免双标题打架**：裁取论文/报告原图时保持白底纯净，**禁止在图片顶部额外绘制深色大标题横幅**（会与 Mengmm 顶部深色标题栏冲突）。
 
 ## 1. 开工前快速确认（缺省即用默认值）
 
@@ -24,6 +31,7 @@ description: >-
 | 输出格式 | `typst`（编译快、可现场渲染验图）/ `pptx`（方便多人拖放编辑）/ `latex`（Overleaf XeLaTeX） | `typst`（需交付给非技术同事编辑时选 `pptx`） |
 | 演示场景与时长 | 学术汇报 / 技术评审 / 业务总结 / 产品路演 / 教学课件；汇报分钟数 | 按输入材料自动推断，默认 `10–15` 分钟 |
 | 主题色与画幅 | 7 色系（`blue`/`red`/`purple`/`black`/`brown`/`green`/`teal`）× 3 深度（`light`/`standard`/`deep`）或自定义 Hex；`16-9` / `4-3` | `blue` / `standard`，`16-9` |
+| 汇报人（可选） | 论文精读/代讲场景用 `subtitle`（副标题 1）放英文题/会议、`subtitle2`~`subtitle5` 放论文作者、机构、链接等元信息；汇报人放 `author`（显示在 `subtitle*` 之下、`date` 之上；无汇报人机构时 `institute: none`） | 未指定时默认占位 `"汇报人：张三"` |
 | 学校 / 组织 Logo | 可选路径（仓库 `assets/logos/` 已内置 PKU 校徽示例）+ 封面/正文位置 | 不放（留空完全隐藏） |
 
 ## 2. 六步标准工作流
@@ -60,17 +68,21 @@ Task Progress:
 
 ### Step 4：三端构建方式
 
-- **Typst（`typst/`）**：基于 `typst/mengmm.typ` 编写 `.typ` 文件，使用 `#title-slide()`、`#outline-slide()`、`#section()`/`#subsection()`/`#slide(title: ...)`、`#block-box()`、`#example-block()`、`#cols()`、`#thanks-slide()`，然后编译：
+- **Typst（`typst/`）**：直接 `#import` 仓库的 `typst/mengmm.typ`，调用 `#show: mengmm-theme.with(...)`（支持可选 `font`、`font-size`、`theme`、`depth`、`logo`）、`#title-slide()`、`#outline-slide()`、`#section()`/`#subsection()`、`#slide(title: ...)`、`#block-box()`、`#example-block()`、`#cols()`、原生数学公式与 `#bibliography(...)`、`#thanks-slide()`，然后编译：
   ```bash
   typst compile --root . path/to/deck.typ out/deck.pdf
   ```
-- **PowerPoint（`pptx/`）**：撰写结构化 `deck.json`（含 `sections`、`slides` 及每页 `layout`: `bullets` / `two_column` / `table` / `figure` / `code` 与 `notes` 演讲备注），由版式引擎一键生成：
+  > 提示：Typst 正文中 `~` 会被解析为不换行空格，表示数值范围请用 `–`（如 `5–10 分钟`）或 `\~`。
+- **PowerPoint（`pptx/`）**：撰写结构化 `deck.json`（含 `sections`、`slides` 及每页 `layout`：`bullets` / `two_column` / `three_column` / `table` / `figure` / `figure_top` / `dual_figure` / `code` 与 `notes` 演讲备注），由原生引擎一键生成：
   ```bash
   uv run --with python-pptx --with pillow python3 pptx/generate_mengmm.py \
     --title "标题" --subtitle "副标题" --author "作者" --institute "机构" \
     --theme blue --depth standard --aspect-ratio 16-9 \
+    --font "PingFang SC" --font-scale 1.0 \
     --slides-json out/deck.json --output out/deck.pptx
   ```
+  - 宽横图（宽高比 `>= 1.7`，如架构图、对比条）优先用 `figure_top`（上图下文/下多栏），不要硬塞进 `figure` 窄左栏；
+  - 左右成对图表优先用 `dual_figure`；3 点并行总结优先用 `three_column`；表格可传 `col_widths` 与 `highlight_last_row: true`。
 - **LaTeX Beamer（`latex/`）**：基于 `latex/Mengmm.sty` 与 `latex/new.tex` 编写 `.tex`，配置 `\usepackage[theme=..., depth=...]{Mengmm}` 与 `\mengmmsetup{...}`，用 `\mengmmtitleframe` 与 `\mengmmthanksframe` 包裹首尾页（Overleaf 编译器选 **XeLaTeX**）。
 
 ### Step 5：演讲稿与时间配比

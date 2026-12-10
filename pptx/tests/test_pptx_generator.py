@@ -302,3 +302,108 @@ def test_custom_slides_json_and_speaker_notes(tmp_path: pathlib.Path, sample_log
     # Figure slide (index 5) should contain header-right logo + figure image = 2 pictures
     assert len(_pictures_on_slide(prs.slides[5])) == 2
 
+
+def test_new_academic_layouts_and_font_config(tmp_path: pathlib.Path):
+    wide_img = tmp_path / "wide.png"
+    left_img = tmp_path / "left.png"
+    right_img = tmp_path / "right.png"
+    Image.new("RGB", (1200, 420), (25, 25, 112)).save(wide_img)
+    Image.new("RGB", (600, 500), (43, 76, 140)).save(left_img)
+    Image.new("RGB", (600, 500), (15, 76, 92)).save(right_img)
+
+    slides_json = tmp_path / "academic.json"
+    slides_json.write_text(
+        json.dumps(
+            {
+                "include_cover": True,
+                "include_outline": False,
+                "include_thanks": True,
+                "sections": [
+                    {
+                        "name": "方法与实验",
+                        "slides": [
+                            {
+                                "title": "宽图上置 + 下方多栏",
+                                "layout": "figure_top",
+                                "image": str(wide_img),
+                                "caption": "宽幅架构图示例",
+                                "columns": [
+                                    {"title": "要点 A", "style": "example", "items": ["第一条", "第二条"]},
+                                    {"title": "要点 B", "style": "example", "items": ["第三条", "第四条"]},
+                                ],
+                            },
+                            {
+                                "title": "双图并排对比",
+                                "layout": "dual_figure",
+                                "left_image": str(left_img),
+                                "right_image": str(right_img),
+                                "left_caption": "左图：准确率",
+                                "right_caption": "右图：人工盲测",
+                                "caption": "核心结论：综合胜率 89%",
+                            },
+                            {
+                                "title": "三大核心创新",
+                                "layout": "three_column",
+                                "columns": [
+                                    {"title": "创新一", "items": ["提速 1200x"]},
+                                    {"title": "创新二", "items": ["开源数据集"]},
+                                    {"title": "创新三", "items": ["单步精修"]},
+                                ],
+                            },
+                            {
+                                "title": "方法对比表",
+                                "layout": "table",
+                                "headers": ["方法", "类型", "耗时"],
+                                "col_widths": [2, 1, 1],
+                                "highlight_last_row": True,
+                                "rows": [["Baseline", "矢量", "300s"], ["Ours", "矢量", "0.5s"]],
+                            },
+                        ],
+                    }
+                ],
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+
+    out_file = tmp_path / "academic_out.pptx"
+    rc = cli_main(
+        [
+            "--title", "学术汇报",
+            "--author", "作者",
+            "--institute", "实验室",
+            "--font", "Microsoft YaHei",
+            "--font-scale", "1.2",
+            "--slides-json", str(slides_json),
+            "--output", str(out_file),
+        ]
+    )
+    assert rc == 0
+    prs = Presentation(str(out_file))
+    # 1 cover + 4 content + 1 thanks = 6 slides
+    assert len(prs.slides) == 6
+    # figure_top has 1 picture; dual_figure has 2 pictures
+    assert len(_pictures_on_slide(prs.slides[1])) == 1
+    assert len(_pictures_on_slide(prs.slides[2])) == 2
+    assert "综合胜率 89%" in _all_text(prs.slides[2])
+    assert "创新三" in _all_text(prs.slides[3])
+
+    # Verify custom East-Asian XML font binding on content runs
+    ea_fonts = set()
+    for sh in prs.slides[3].shapes:
+        if sh.has_text_frame:
+            for p in sh.text_frame.paragraphs:
+                for r in p.runs:
+                    rPr = r._r.find(qn("a:rPr"))
+                    if rPr is not None:
+                        ea = rPr.find(qn("a:ea"))
+                        if ea is not None and ea.get("typeface"):
+                            ea_fonts.add(ea.get("typeface"))
+    assert "Microsoft YaHei" in ea_fonts
+
+    # Invalid font_scale must raise ValueError
+    with pytest.raises(ValueError):
+        DeckConfig(font_scale=3.0)
+
+

@@ -56,6 +56,8 @@ class DeckConfig:
     theme: str = "blue"
     depth: str = "standard"
     custom_color: str | None = None
+    font: str = DEFAULT_FONT
+    font_scale: float = 1.0
     logo: str | None = None
     header_logo: str | None = None
     cover_logo_pos: str = "bottom-center"
@@ -71,6 +73,10 @@ class DeckConfig:
         if not self.date:
             today = datetime.date.today()
             self.date = f"{today.year}年{today.month}月{today.day}日"
+        if not self.font or not self.font.strip():
+            self.font = DEFAULT_FONT
+        if not (0.6 <= self.font_scale <= 2.0):
+            raise ValueError(f"font_scale 应在 0.6 ~ 2.0 之间，收到：{self.font_scale}")
         if self.aspect_ratio not in VALID_ASPECT_RATIOS:
             raise ValueError(f"未知画幅：{self.aspect_ratio!r}，可选值：{', '.join(VALID_ASPECT_RATIOS)}")
         if self.cover_logo_pos not in VALID_COVER_LOGO_POS:
@@ -160,6 +166,29 @@ def _add_rect(slide, left: float, top: float, width: float, height: float, fill:
     return shape
 
 
+def _apply_run_font(
+    run,
+    *,
+    font_name: str,
+    font_size: float,
+    color: RGBColor,
+    bold: bool = False,
+    italic: bool = False,
+) -> None:
+    """Set run typography including explicit Latin/East-Asian OOXML typeface bindings."""
+    run.font.name = font_name
+    run.font.size = Pt(font_size)
+    run.font.bold = bold
+    run.font.italic = italic
+    run.font.color.rgb = color
+    rPr = run._r.get_or_add_rPr()
+    for tag in ("a:latin", "a:ea", "a:cs"):
+        el = rPr.find(qn(tag))
+        if el is None:
+            el = etree.SubElement(rPr, qn(tag))
+        el.set("typeface", font_name)
+
+
 def _set_textbox_text(
     slide,
     left: float,
@@ -188,11 +217,14 @@ def _set_textbox_text(
     p.alignment = align
     run = p.add_run()
     run.text = text
-    run.font.name = font_name
-    run.font.size = Pt(font_size)
-    run.font.bold = bold
-    run.font.italic = italic
-    run.font.color.rgb = color
+    _apply_run_font(
+        run,
+        font_name=font_name,
+        font_size=font_size,
+        color=color,
+        bold=bold,
+        italic=italic,
+    )
     return tb
 
 
@@ -261,6 +293,7 @@ def draw_smoothbars_header(
     active_dot_idx: int,
     *,
     has_frametitle: bool,
+    font_name: str = DEFAULT_FONT,
 ) -> None:
     _add_rect(slide, 0, 0, geom.width, geom.topbar_h, palette.dark)
     if not has_frametitle:
@@ -290,6 +323,7 @@ def draw_smoothbars_header(
             bold=is_active,
             align=PP_ALIGN.LEFT,
             anchor=MSO_ANCHOR.BOTTOM,
+            font_name=font_name,
         )
         for d_idx in range(slide_count):
             dot_x = x + 0.05 + d_idx * (dot_d + dot_gap)
@@ -319,6 +353,8 @@ def draw_frametitle(
     header_logo_path: pathlib.Path | None,
     content_logo_pos: str,
     logo_height: float,
+    *,
+    font_name: str = DEFAULT_FONT,
 ) -> None:
     top = geom.topbar_h
     _add_rect(slide, 0, top, geom.width, geom.frametitle_h, palette.primary)
@@ -338,6 +374,7 @@ def draw_frametitle(
         bold=True,
         align=PP_ALIGN.LEFT,
         anchor=MSO_ANCHOR.MIDDLE,
+        font_name=font_name,
     )
     if show_header_logo and header_logo_path is not None:
         max_h = min(logo_height, geom.frametitle_h - 0.12)
@@ -373,32 +410,32 @@ def draw_footline(
     # Row 1: author | subsection | institute
     _set_textbox_text(
         slide, pad, y1, side_w, geom.foot_row_h, config.eff_short_author,
-        font_size=9.5, color=palette.white, align=PP_ALIGN.LEFT,
+        font_size=9.5, color=palette.white, align=PP_ALIGN.LEFT, font_name=config.font,
     )
     if subsection:
         _set_textbox_text(
             slide, pad + side_w, y1, mid_w, geom.foot_row_h, subsection,
-            font_size=9.5, color=palette.white, align=PP_ALIGN.CENTER,
+            font_size=9.5, color=palette.white, align=PP_ALIGN.CENTER, font_name=config.font,
         )
     _set_textbox_text(
         slide, geom.width - pad - side_w, y1, side_w, geom.foot_row_h, config.eff_short_institute,
-        font_size=9.5, color=palette.white, align=PP_ALIGN.RIGHT,
+        font_size=9.5, color=palette.white, align=PP_ALIGN.RIGHT, font_name=config.font,
     )
 
     # Row 2: title | subsubsection | page / total
     _set_textbox_text(
         slide, pad, y2, side_w, geom.foot_row_h, config.eff_short_title,
-        font_size=9.5, color=palette.white, align=PP_ALIGN.LEFT,
+        font_size=9.5, color=palette.white, align=PP_ALIGN.LEFT, font_name=config.font,
     )
     if subsubsection:
         _set_textbox_text(
             slide, pad + side_w, y2, mid_w, geom.foot_row_h, subsubsection,
-            font_size=9.5, color=palette.white, align=PP_ALIGN.CENTER,
+            font_size=9.5, color=palette.white, align=PP_ALIGN.CENTER, font_name=config.font,
         )
     page_label = f"{page_num} {config.frame_separator} {total_pages}"
     _set_textbox_text(
         slide, geom.width - pad - side_w, y2, side_w, geom.foot_row_h, page_label,
-        font_size=9.5, color=palette.white, align=PP_ALIGN.RIGHT,
+        font_size=9.5, color=palette.white, align=PP_ALIGN.RIGHT, font_name=config.font,
     )
 
 
@@ -465,6 +502,7 @@ def _add_bullets(
     *,
     font_size: float = 16,
     space_after: float = 10,
+    font_name: str = DEFAULT_FONT,
 ):
     tb = slide.shapes.add_textbox(Inches(left), Inches(top), Inches(width), Inches(height))
     tf = tb.text_frame
@@ -475,15 +513,21 @@ def _add_bullets(
         p.space_after = Pt(space_after)
         bullet = p.add_run()
         bullet.text = "●  "
-        bullet.font.name = DEFAULT_FONT
-        bullet.font.size = Pt(max(10, font_size - 3))
-        bullet.font.color.rgb = palette.primary
+        _apply_run_font(
+            bullet,
+            font_name=font_name,
+            font_size=max(10, font_size - 3),
+            color=palette.primary,
+        )
 
         body = p.add_run()
         body.text = text
-        body.font.name = DEFAULT_FONT
-        body.font.size = Pt(font_size)
-        body.font.color.rgb = palette.text
+        _apply_run_font(
+            body,
+            font_name=font_name,
+            font_size=font_size,
+            color=palette.text,
+        )
     return tb
 
 
@@ -498,24 +542,34 @@ def _add_block_card(
     palette: ThemePalette,
     *,
     example_style: bool = False,
+    font_name: str = DEFAULT_FONT,
+    font_scale: float = 1.0,
 ) -> None:
     if example_style:
+        title_sz = round(16 * font_scale, 1)
+        body_sz = round(14 * font_scale, 1)
+        hdr_h = max(0.40, 0.36 * font_scale)
         _set_textbox_text(
-            slide, left, top, width, 0.40, title,
-            font_size=16, color=palette.primary, bold=True, align=PP_ALIGN.LEFT,
+            slide, left, top, width, hdr_h, title,
+            font_size=title_sz, color=palette.primary, bold=True, align=PP_ALIGN.LEFT, font_name=font_name,
         )
-        _add_bullets(slide, left + 0.12, top + 0.44, width - 0.16, height - 0.48, items, palette, font_size=14, space_after=8)
+        _add_bullets(
+            slide, left + 0.12, top + hdr_h + 0.04, width - 0.16, height - hdr_h - 0.08,
+            items, palette, font_size=body_sz, space_after=8, font_name=font_name,
+        )
     else:
-        hdr_h = 0.42
+        title_sz = round(15 * font_scale, 1)
+        body_sz = round(13.5 * font_scale, 1)
+        hdr_h = max(0.42, 0.38 * font_scale)
         _add_rect(slide, left, top, width, height, palette.tint, border=palette.border)
         _add_rect(slide, left, top, width, hdr_h, palette.primary)
         _set_textbox_text(
             slide, left + 0.14, top, width - 0.28, hdr_h, title,
-            font_size=15, color=palette.white, bold=True, align=PP_ALIGN.LEFT,
+            font_size=title_sz, color=palette.white, bold=True, align=PP_ALIGN.LEFT, font_name=font_name,
         )
         _add_bullets(
             slide, left + 0.16, top + hdr_h + 0.14, width - 0.30, height - hdr_h - 0.22,
-            items, palette, font_size=13.5, space_after=8,
+            items, palette, font_size=body_sz, space_after=8, font_name=font_name,
         )
 
 
@@ -529,7 +583,7 @@ def _build_cover_slide(
     total_pages: int,
 ) -> None:
     slide = prs.slides.add_slide(prs.slide_layouts[6])
-    draw_smoothbars_header(slide, geom, palette, sections, -1, -1, has_frametitle=False)
+    draw_smoothbars_header(slide, geom, palette, sections, -1, -1, has_frametitle=False, font_name=config.font)
 
     banner_x = 0.95 if geom.width > 11 else 0.70
     banner_w = geom.width - banner_x * 2
@@ -575,26 +629,26 @@ def _build_cover_slide(
     _add_rect(slide, banner_x, banner_y, banner_w, banner_h, palette.primary)
     _set_textbox_text(
         slide, banner_x + 0.3, banner_y + 0.20, banner_w - 0.6, 0.72,
-        config.title, font_size=30, color=palette.white, bold=True, align=PP_ALIGN.CENTER,
+        config.title, font_size=30, color=palette.white, bold=True, align=PP_ALIGN.CENTER, font_name=config.font,
     )
     if config.subtitle:
         _set_textbox_text(
             slide, banner_x + 0.3, banner_y + 0.94, banner_w - 0.6, 0.48,
-            config.subtitle, font_size=18, color=palette.white, align=PP_ALIGN.CENTER,
+            config.subtitle, font_size=18, color=palette.white, align=PP_ALIGN.CENTER, font_name=config.font,
         )
 
     # Author, institute, date
     _set_textbox_text(
         slide, banner_x, banner_y + banner_h + 0.36, banner_w, 0.42,
-        config.author, font_size=18, color=palette.text, align=PP_ALIGN.CENTER,
+        config.author, font_size=18, color=palette.text, align=PP_ALIGN.CENTER, font_name=config.font,
     )
     _set_textbox_text(
         slide, banner_x, banner_y + banner_h + 0.80, banner_w, 0.36,
-        config.institute, font_size=14, color=palette.muted, align=PP_ALIGN.CENTER,
+        config.institute, font_size=14, color=palette.muted, align=PP_ALIGN.CENTER, font_name=config.font,
     )
     _set_textbox_text(
         slide, banner_x, banner_y + banner_h + 1.22, banner_w, 0.38,
-        config.date, font_size=15, color=palette.text, align=PP_ALIGN.CENTER,
+        config.date, font_size=15, color=palette.text, align=PP_ALIGN.CENTER, font_name=config.font,
     )
 
     if logo_path is not None and config.cover_logo_pos == "bottom-center":
@@ -620,7 +674,7 @@ def _build_outline_slide(
     total_pages: int,
 ) -> None:
     slide = prs.slides.add_slide(prs.slide_layouts[6])
-    draw_smoothbars_header(slide, geom, palette, sections, -1, -1, has_frametitle=False)
+    draw_smoothbars_header(slide, geom, palette, sections, -1, -1, has_frametitle=False, font_name=config.font)
 
     start_y = 1.65
     step_y = 0.82
@@ -645,14 +699,12 @@ def _build_outline_slide(
         p.alignment = PP_ALIGN.CENTER
         run = p.add_run()
         run.text = str(idx)
-        run.font.name = DEFAULT_FONT
-        run.font.size = Pt(13)
-        run.font.bold = True
-        run.font.color.rgb = palette.white
+        _apply_run_font(run, font_name=config.font, font_size=13, color=palette.white, bold=True)
 
         _set_textbox_text(
             slide, base_x + circle_d + 0.24, y - 0.04, 6.5, 0.44,
-            sec_name, font_size=20, color=palette.primary, bold=False, align=PP_ALIGN.LEFT,
+            sec_name, font_size=round(20 * config.font_scale, 1), color=palette.primary,
+            bold=False, align=PP_ALIGN.LEFT, font_name=config.font,
         )
 
     draw_footline(slide, geom, palette, config, "", "", page_num, total_pages)
@@ -668,7 +720,7 @@ def _build_thanks_slide(
     total_pages: int,
 ) -> None:
     slide = prs.slides.add_slide(prs.slide_layouts[6])
-    draw_smoothbars_header(slide, geom, palette, sections, -1, -1, has_frametitle=False)
+    draw_smoothbars_header(slide, geom, palette, sections, -1, -1, has_frametitle=False, font_name=config.font)
     _set_textbox_text(
         slide,
         1.0,
@@ -704,7 +756,7 @@ def _prepare_content_slide(
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     # Place watermark/corner logos BEFORE foreground content so watermark stays behind text
     place_content_background_logo(slide, geom, logo_path, config)
-    draw_smoothbars_header(slide, geom, palette, sections, sec_idx, dot_idx, has_frametitle=True)
+    draw_smoothbars_header(slide, geom, palette, sections, sec_idx, dot_idx, has_frametitle=True, font_name=config.font)
     draw_frametitle(
         slide,
         geom,
@@ -713,6 +765,7 @@ def _prepare_content_slide(
         header_logo_path,
         config.content_logo_pos,
         config.content_logo_height,
+        font_name=config.font,
     )
     draw_footline(slide, geom, palette, config, subsection, subsubsection, page_num, total_pages)
     return slide
@@ -730,10 +783,16 @@ def _render_custom_slide_body(
     spec: dict,
     geom: SlideGeometry,
     palette: ThemePalette,
+    *,
+    font_name: str = DEFAULT_FONT,
+    font_scale: float = 1.0,
 ) -> None:
     layout = spec.get("layout", "bullets")
     top = geom.content_top + 0.15
     avail_h = geom.content_bottom - top
+
+    def scaled(base_pt: float) -> float:
+        return round(base_pt * font_scale, 1)
 
     if layout == "bullets":
         items = spec.get("items", [])
@@ -745,8 +804,9 @@ def _render_custom_slide_body(
             avail_h - 0.15,
             items,
             palette,
-            font_size=float(spec.get("font_size", 17)),
+            font_size=float(spec.get("font_size", scaled(17))),
             space_after=float(spec.get("space_after", 14)),
+            font_name=font_name,
         )
     elif layout == "two_column":
         gap = 0.42
@@ -765,13 +825,37 @@ def _render_custom_slide_body(
                 col.get("items", []),
                 palette,
                 example_style=(style == "example"),
+                font_name=font_name,
+                font_scale=font_scale,
+            )
+    elif layout == "three_column":
+        cols = spec.get("columns", [])
+        if not cols or len(cols) != 3:
+            raise ValueError("three_column 版式必须提供包含 3 项的 columns 列表")
+        gap = 0.30
+        col_w = (geom.content_width - 2 * gap) / 3.0
+        for idx, col in enumerate(cols):
+            x = geom.margin_x + idx * (col_w + gap)
+            style = col.get("style", "block")
+            _add_block_card(
+                slide,
+                x,
+                top + 0.10,
+                col_w,
+                min(4.50, avail_h - 0.15),
+                col.get("title", ""),
+                col.get("items", []),
+                palette,
+                example_style=(style == "example"),
+                font_name=font_name,
+                font_scale=font_scale,
             )
     elif layout == "table":
         headers = spec.get("headers", [])
         rows = spec.get("rows", [])
         if not headers:
             raise ValueError("table 版式必须提供非空的 headers 字段")
-        tbl_h = min(4.0, max(1.6, 0.55 * (len(rows) + 1)))
+        tbl_h = min(4.2, max(1.6, 0.58 * (len(rows) + 1)))
         tbl_shape = slide.shapes.add_table(
             len(rows) + 1,
             len(headers),
@@ -781,6 +865,12 @@ def _render_custom_slide_body(
             Inches(tbl_h),
         )
         table = tbl_shape.table
+        col_weights = spec.get("col_widths")
+        if col_weights and len(col_weights) == len(headers):
+            total_w = float(sum(col_weights))
+            if total_w > 0:
+                for ci, wt in enumerate(col_weights):
+                    table.columns[ci].width = Inches(geom.content_width * (float(wt) / total_w))
         for c, h_text in enumerate(headers):
             cell = table.cell(0, c)
             cell.fill.solid()
@@ -790,12 +880,11 @@ def _render_custom_slide_body(
             p.alignment = PP_ALIGN.CENTER
             r = p.add_run()
             r.text = str(h_text)
-            r.font.name = DEFAULT_FONT
-            r.font.size = Pt(14)
-            r.font.bold = True
-            r.font.color.rgb = palette.white
+            _apply_run_font(r, font_name=font_name, font_size=scaled(14), color=palette.white, bold=True)
+        highlight_last = bool(spec.get("highlight_last_row", False))
         for r_idx, row_vals in enumerate(rows, start=1):
-            bg = palette.tint if r_idx % 2 == 1 else palette.white
+            is_hi = highlight_last and (r_idx == len(rows))
+            bg = palette.border if is_hi else (palette.tint if r_idx % 2 == 1 else palette.white)
             for c_idx, val in enumerate(row_vals):
                 if c_idx >= len(headers):
                     break
@@ -807,10 +896,13 @@ def _render_custom_slide_body(
                 p.alignment = PP_ALIGN.CENTER if c_idx == 0 else PP_ALIGN.LEFT
                 r = p.add_run()
                 r.text = str(val)
-                r.font.name = DEFAULT_FONT
-                r.font.size = Pt(13)
-                r.font.bold = c_idx == 0
-                r.font.color.rgb = palette.primary if c_idx == 0 else palette.text
+                _apply_run_font(
+                    r,
+                    font_name=font_name,
+                    font_size=scaled(13),
+                    color=palette.primary if (c_idx == 0 or is_hi) else palette.text,
+                    bold=(c_idx == 0 or is_hi),
+                )
         caption = spec.get("caption", "")
         if caption:
             _set_textbox_text(
@@ -818,11 +910,12 @@ def _render_custom_slide_body(
                 geom.margin_x,
                 top + 0.25 + tbl_h,
                 geom.content_width,
-                0.35,
+                0.40,
                 caption,
-                font_size=12,
+                font_size=scaled(12),
                 color=palette.muted,
                 align=PP_ALIGN.CENTER,
+                font_name=font_name,
             )
     elif layout == "figure":
         img_str = spec.get("image")
@@ -832,10 +925,11 @@ def _render_custom_slide_body(
         assert img_path is not None
         items = spec.get("items", [])
         caption = spec.get("caption", "")
-        cap_h = 0.36 if caption else 0.0
+        cap_h = 0.38 if caption else 0.0
         if items:
             # Left image + right bullet commentary
-            img_w = geom.content_width * 0.56
+            img_ratio = max(0.30, min(0.70, float(spec.get("image_ratio", 0.56))))
+            img_w = geom.content_width * img_ratio
             text_w = geom.content_width - img_w - 0.38
             _place_picture_fitted(
                 slide,
@@ -853,9 +947,10 @@ def _render_custom_slide_body(
                     img_w,
                     cap_h,
                     caption,
-                    font_size=11.5,
+                    font_size=scaled(11.5),
                     color=palette.muted,
                     align=PP_ALIGN.CENTER,
+                    font_name=font_name,
                 )
             _add_bullets(
                 slide,
@@ -865,8 +960,9 @@ def _render_custom_slide_body(
                 avail_h - 0.25,
                 items,
                 palette,
-                font_size=15,
+                font_size=float(spec.get("font_size", scaled(15))),
                 space_after=12,
+                font_name=font_name,
             )
         else:
             _place_picture_fitted(
@@ -885,10 +981,156 @@ def _render_custom_slide_body(
                     geom.content_width,
                     cap_h,
                     caption,
-                    font_size=12,
+                    font_size=scaled(12),
                     color=palette.muted,
                     align=PP_ALIGN.CENTER,
+                    font_name=font_name,
                 )
+    elif layout == "figure_top":
+        img_str = spec.get("image")
+        if not img_str:
+            raise ValueError("figure_top 版式必须提供 image 路径")
+        img_path = _validate_logo_path(img_str)
+        assert img_path is not None
+        items = spec.get("items", [])
+        columns = spec.get("columns", [])
+        caption = spec.get("caption", "")
+        has_bottom = bool(items or columns)
+        img_ratio = max(0.35, min(0.75, float(spec.get("image_ratio", 0.54 if has_bottom else 0.86))))
+        img_h = avail_h * img_ratio
+        _place_picture_fitted(
+            slide,
+            img_path,
+            height_in=img_h - 0.10,
+            max_width_in=geom.content_width,
+            center_x=geom.width / 2.0,
+            center_y=top + img_h / 2.0,
+        )
+        cur_y = top + img_h + 0.06
+        if caption:
+            cap_h = 0.34
+            _set_textbox_text(
+                slide,
+                geom.margin_x,
+                cur_y,
+                geom.content_width,
+                cap_h,
+                caption,
+                font_size=scaled(11.5),
+                color=palette.muted,
+                align=PP_ALIGN.CENTER,
+                font_name=font_name,
+            )
+            cur_y += cap_h + 0.06
+        rem_h = max(0.8, geom.content_bottom - cur_y)
+        if columns:
+            gap = 0.30
+            col_w = (geom.content_width - gap * (len(columns) - 1)) / len(columns)
+            for idx, col in enumerate(columns):
+                cx = geom.margin_x + idx * (col_w + gap)
+                style = col.get("style", "example")
+                _add_block_card(
+                    slide,
+                    cx,
+                    cur_y,
+                    col_w,
+                    rem_h,
+                    col.get("title", ""),
+                    col.get("items", []),
+                    palette,
+                    example_style=(style == "example"),
+                    font_name=font_name,
+                    font_scale=font_scale,
+                )
+        elif items:
+            _add_bullets(
+                slide,
+                geom.margin_x,
+                cur_y + 0.04,
+                geom.content_width,
+                rem_h - 0.04,
+                items,
+                palette,
+                font_size=float(spec.get("font_size", scaled(14.5))),
+                space_after=8,
+                font_name=font_name,
+            )
+    elif layout == "dual_figure":
+        left_str = spec.get("left_image")
+        right_str = spec.get("right_image")
+        if not left_str or not right_str:
+            raise ValueError("dual_figure 版式必须提供 left_image 与 right_image 路径")
+        left_path = _validate_logo_path(left_str)
+        right_path = _validate_logo_path(right_str)
+        assert left_path is not None and right_path is not None
+        items = spec.get("items", [])
+        caption = spec.get("caption", "")
+        left_cap = spec.get("left_caption", "")
+        right_cap = spec.get("right_caption", "")
+        sub_cap_h = 0.34 if (left_cap or right_cap) else 0.0
+        bottom_h = (1.35 if items else (0.44 if caption else 0.0))
+        fig_h = max(2.2, avail_h - sub_cap_h - bottom_h - 0.16)
+        split = max(0.32, min(0.68, float(spec.get("split_ratio", 0.50))))
+        gap = 0.30
+        lw = (geom.content_width - gap) * split
+        rw = geom.content_width - gap - lw
+        rx = geom.margin_x + lw + gap
+        _place_picture_fitted(
+            slide,
+            left_path,
+            height_in=fig_h - 0.08,
+            max_width_in=lw,
+            center_x=geom.margin_x + lw / 2.0,
+            center_y=top + fig_h / 2.0,
+        )
+        _place_picture_fitted(
+            slide,
+            right_path,
+            height_in=fig_h - 0.08,
+            max_width_in=rw,
+            center_x=rx + rw / 2.0,
+            center_y=top + fig_h / 2.0,
+        )
+        cur_y = top + fig_h + 0.04
+        if sub_cap_h > 0:
+            if left_cap:
+                _set_textbox_text(
+                    slide, geom.margin_x, cur_y, lw, sub_cap_h, left_cap,
+                    font_size=scaled(11.5), color=palette.muted, align=PP_ALIGN.CENTER, font_name=font_name,
+                )
+            if right_cap:
+                _set_textbox_text(
+                    slide, rx, cur_y, rw, sub_cap_h, right_cap,
+                    font_size=scaled(11.5), color=palette.muted, align=PP_ALIGN.CENTER, font_name=font_name,
+                )
+            cur_y += sub_cap_h + 0.06
+        if items:
+            _add_bullets(
+                slide,
+                geom.margin_x,
+                cur_y + 0.02,
+                geom.content_width,
+                max(0.8, geom.content_bottom - cur_y),
+                items,
+                palette,
+                font_size=float(spec.get("font_size", scaled(14))),
+                space_after=6,
+                font_name=font_name,
+            )
+        elif caption:
+            _set_textbox_text(
+                slide,
+                geom.margin_x,
+                geom.content_bottom - bottom_h,
+                geom.content_width,
+                bottom_h,
+                caption,
+                font_size=scaled(12.5),
+                color=palette.primary,
+                bold=True,
+                align=PP_ALIGN.CENTER,
+                font_name=font_name,
+            )
     elif layout == "code":
         lead = spec.get("lead", "")
         code_top = top + (0.65 if lead else 0.15)
@@ -900,9 +1142,10 @@ def _render_custom_slide_body(
                 geom.content_width,
                 0.50,
                 lead,
-                font_size=15,
+                font_size=scaled(15),
                 color=palette.text,
                 align=PP_ALIGN.LEFT,
+                font_name=font_name,
             )
         code_h = max(1.8, geom.content_bottom - code_top - 0.20)
         _add_rect(slide, geom.margin_x, code_top, geom.content_width, code_h, RGBColor(0xF6, 0xF8, 0xFC), border=palette.border)
@@ -914,14 +1157,16 @@ def _render_custom_slide_body(
             geom.content_width - 0.36,
             code_h - 0.28,
             spec.get("code", ""),
-            font_size=float(spec.get("font_size", 12.5)),
+            font_size=float(spec.get("font_size", scaled(12.5))),
             color=palette.text,
             align=PP_ALIGN.LEFT,
             anchor=MSO_ANCHOR.MIDDLE,
             font_name=MONO_FONT,
         )
     else:
-        raise ValueError(f"未知自定义页版式：{layout!r}（支持 bullets / two_column / table / figure / code）")
+        raise ValueError(
+            f"未知自定义页版式：{layout!r}（支持 bullets / two_column / three_column / table / figure / figure_top / dual_figure / code）"
+        )
 
 
 def _build_from_slides_spec(
@@ -971,7 +1216,14 @@ def _build_from_slides_spec(
                 logo_path,
                 header_logo_path,
             )
-            _render_custom_slide_body(slide, slide_spec, geom, palette)
+            _render_custom_slide_body(
+                slide,
+                slide_spec,
+                geom,
+                palette,
+                font_name=config.font,
+                font_scale=config.font_scale,
+            )
             _set_speaker_notes(slide, slide_spec.get("notes"))
             page_num += 1
 
