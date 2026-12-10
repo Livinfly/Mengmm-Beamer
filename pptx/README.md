@@ -9,8 +9,8 @@
 - `generate_mengmm.py`：命令行生成器（支持 CLI 参数、`--config` 与 `--slides-json`）
 - `themes.py` / `layouts.py`：配色引擎与页面布局渲染模块
 - `config.example.json`：完整主题/元信息配置示例
-- `slides.example.json`：开箱即用的自定义页面 JSON 示例（覆盖 `bullets` / `two_column` / `three_column` / `table` / `figure` / `figure_top` / `dual_figure` / `code` 与演讲者备注，复制修改即可一键生成）
-- 支持 `--font`（如 `Microsoft YaHei`，同时写入拉丁与东亚 OOXML 字体绑定）与 `--font-scale`（正文字号倍率 `0.6~2.0`）
+- `slides.example.json`：开箱即用的自定义页面 JSON 示例（覆盖 `bullets` / `two_column`（支持双卡片堆叠 `cards`）/ `three_column`（支持 `arrows` 流程箭头与 `bottom` 底部总结）/ `table`（支持表下 `items` 要点）/ `figure`（支持右侧 `blocks` 卡片组）/ `figure_top` / `dual_figure` / `code`、行内 `**加粗**` 与演讲者备注）
+- 支持 `--subtitle2`~`--subtitle5`（多级封面副标题）、`--font`（如 `Microsoft YaHei`，同时写入拉丁与东亚 OOXML 字体绑定）、`--font-scale`（字号倍率 `0.6~2.0`）与 `--min-font-size`（正文最小字号下限，如 `24`）
 - `requirements.txt`：依赖清单（`python-pptx`、`Pillow`）
 
 ## 本地环境构建与使用

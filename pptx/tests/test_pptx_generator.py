@@ -402,8 +402,111 @@ def test_new_academic_layouts_and_font_config(tmp_path: pathlib.Path):
                             ea_fonts.add(ea.get("typeface"))
     assert "Microsoft YaHei" in ea_fonts
 
-    # Invalid font_scale must raise ValueError
+    # Invalid font_scale / min_font_size must raise ValueError
     with pytest.raises(ValueError):
         DeckConfig(font_scale=3.0)
+    with pytest.raises(ValueError):
+        DeckConfig(min_font_size=50.0)
+
+
+def test_min_font_size_subtitles_and_rich_layouts(tmp_path: pathlib.Path):
+    img = tmp_path / "sample.png"
+    Image.new("RGB", (600, 600), (25, 25, 112)).save(img)
+
+    slides_json = tmp_path / "rich24.json"
+    slides_json.write_text(
+        json.dumps(
+            {
+                "include_cover": True,
+                "include_outline": True,
+                "outline_title": "目录",
+                "include_thanks": True,
+                "sections": [
+                    {
+                        "name": "方法与对比",
+                        "slides": [
+                            {
+                                "title": "双栏四卡片",
+                                "layout": "two_column",
+                                "left": {"cards": [{"title": "卡片1", "items": ["**加粗词**：说明1"]}, {"title": "卡片3", "items": ["要点3"]}]},
+                                "right": {"cards": [{"title": "卡片2", "items": ["要点2"]}, {"title": "卡片4", "items": ["要点4"]}]},
+                            },
+                            {
+                                "title": "三步流程",
+                                "layout": "three_column",
+                                "arrows": True,
+                                "columns": [
+                                    {"title": "步骤1", "items": ["造数"]},
+                                    {"title": "步骤2", "items": ["排序"]},
+                                    {"title": "步骤3", "items": ["扩散"]},
+                                ],
+                                "bottom": {"title": "核心思路", "style": "example", "items": ["慢师造数，快生蒸馏"]},
+                            },
+                            {
+                                "title": "表格加要点",
+                                "layout": "table",
+                                "style": "booktabs",
+                                "headers": ["方法", "耗时"],
+                                "rows": [["基线", "300s"], ["本文", "0.5s"]],
+                                "highlight_last_row": True,
+                                "items": ["**本文** 提速 600 倍"],
+                            },
+                            {
+                                "title": "左图右多块",
+                                "layout": "figure",
+                                "image": str(img),
+                                "blocks": [
+                                    {"title": "块一", "items": ["要点A", "要点B"]},
+                                    {"title": "块二", "items": ["要点C"]},
+                                ],
+                            },
+                        ],
+                    }
+                ],
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+
+    out_file = tmp_path / "rich24.pptx"
+    rc = cli_main(
+        [
+            "--title", "主标题",
+            "--subtitle", "副标题1",
+            "--subtitle2", "原作者列表",
+            "--subtitle3", "原论文机构",
+            "--author", "汇报人：张三",
+            "--institute", "",
+            "--font", "Microsoft YaHei",
+            "--min-font-size", "24",
+            "--slides-json", str(slides_json),
+            "--output", str(out_file),
+        ]
+    )
+    assert rc == 0
+    prs = Presentation(str(out_file))
+    assert len(prs.slides) == 7
+    cover_txt = _all_text(prs.slides[0])
+    assert "原作者列表" in cover_txt
+    assert "原论文机构" in cover_txt
+    assert "汇报人：张三" in cover_txt
+    assert "→" in _all_text(prs.slides[3])
+    assert "慢师造数" in _all_text(prs.slides[3])
+    assert "**" not in _all_text(prs.slides[2])
+
+    # Every non-chrome content text run on outline & content slides must be >= 24pt
+    for slide in list(prs.slides)[1:-1]:
+        for sh in slide.shapes:
+            top_in = sh.top / 914400.0
+            bot_in = (sh.top + sh.height) / 914400.0
+            if bot_in <= 0.55 or top_in >= 6.90:
+                continue
+            if sh.has_text_frame:
+                for p in sh.text_frame.paragraphs:
+                    for r in p.runs:
+                        if r.text.strip():
+                            assert r.font.size.pt >= 24.0
+
 
 

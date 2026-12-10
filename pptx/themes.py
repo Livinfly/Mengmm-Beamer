@@ -72,7 +72,7 @@ def resolve_palette(
     secondary = _mix(primary, black, 0.75)
     dark = _mix(primary, black, 0.50)
     tint = _mix(primary, white, 0.10)
-    border = _mix(primary, white, 0.28)
+    border = _mix(primary, white, 0.25)
     header_muted = _mix(white, dark, 0.52)
 
     return ThemePalette(

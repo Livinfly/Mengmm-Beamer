@@ -54,10 +54,10 @@
   }
   (
     primary: primary,
-    secondary: color.mix((primary, 75%), (black, 25%)),
-    dark: color.mix((primary, 50%), (black, 50%)),
-    tint: color.mix((primary, 10%), (white, 90%)),
-    border: color.mix((primary, 25%), (white, 75%)),
+    secondary: color.mix((primary, 75%), (black, 25%), space: rgb),
+    dark: color.mix((primary, 50%), (black, 50%), space: rgb),
+    tint: color.mix((primary, 10%), (white, 90%), space: rgb),
+    border: color.mix((primary, 25%), (white, 75%), space: rgb),
     text: rgb("#1A1A1A"),
     muted: rgb("#555555"),
     white: white,
@@ -521,15 +521,15 @@
               (text(size: 11.5pt, fill: palette.muted, cfg.institute),)
             } else { () },
             0.38cm,
-            text(size: 15pt, fill: palette.text, cfg.presenter),
+            text(size: calc.max(15pt, cfg.font-size), fill: palette.text, cfg.presenter),
           )
         } else {
           (
             ..if cfg.author != none and cfg.author != "" {
-              (text(size: 15pt, fill: palette.text, cfg.author),)
+              (text(size: calc.max(15pt, cfg.font-size), fill: palette.text, cfg.author),)
             } else { () },
             ..if cfg.institute != none and cfg.institute != "" {
-              (text(size: 12pt, fill: palette.muted, cfg.institute),)
+              (text(size: calc.max(12pt, cfg.font-size * 0.85), fill: palette.muted, cfg.institute),)
             } else { () },
           )
         },
@@ -537,9 +537,9 @@
           (text(size: 11pt, fill: palette.muted, cfg.cover-note),)
         } else { () },
         ..if cfg.date != none and cfg.date != "" {
-          (text(size: 13pt, fill: palette.text, cfg.date),)
+          (text(size: calc.max(13pt, cfg.font-size * 0.9), fill: palette.text, cfg.date),)
         } else { () },
-        ..if show-bottom-logo { (0.1cm, _render-logo(cfg.logo, height: cfg.cover-logo-height)) } else { () },
+        ..if show-bottom-logo { (v(0.22cm), _render-logo(cfg.logo, height: cfg.cover-logo-height)) } else { () },
       ))
     )
   }
@@ -568,7 +568,7 @@
               width: 100%,
               fill: palette.primary,
               inset: (x: 0.85cm, y: 0.32cm),
-              text(size: 17pt, weight: "semibold", fill: white, title),
+              text(size: calc.max(17pt, cfg.font-size * 1.15), weight: "semibold", fill: white, title),
             ),
             rect(
               width: 100%,
@@ -597,7 +597,7 @@
                   inset: 0pt,
                   align(center + horizon, text(fill: white, size: 11pt, weight: "bold", str(sec.value.idx))),
                 ),
-                text(size: 16pt, weight: "medium", fill: palette.primary, sec.value.name),
+                text(size: calc.max(16pt, cfg.font-size * 1.05), weight: "medium", fill: palette.primary, sec.value.name),
               ))
             })
           ))
@@ -648,7 +648,7 @@
                 stack(
                   dir: ttb,
                   spacing: 0.12cm,
-                  text(size: 17pt, weight: "semibold", fill: white, title),
+                  text(size: calc.max(17pt, cfg.font-size * 1.15), weight: "semibold", fill: white, title),
                   ..if subtitle != none {
                     (text(size: 11pt, fill: white.transparentize(15%), subtitle),)
                   } else { () },
@@ -703,7 +703,7 @@
 #let block-box(title: none, body) = context {
   let cfg = _cfg.get()
   let palette = cfg.palette
-  let hdr-size = calc.max(12.5pt, cfg.font-size * 0.93)
+  let hdr-size = calc.max(12.5pt, cfg.font-size * 1.0)
   block(
     width: 100%,
     spacing: 0.7em,
@@ -734,7 +734,7 @@
 #let example-block(title: none, body) = context {
   let cfg = _cfg.get()
   let palette = cfg.palette
-  let hdr-size = calc.max(14pt, cfg.font-size * 1.04)
+  let hdr-size = calc.max(14pt, cfg.font-size * 1.06)
   block(
     width: 100%,
     spacing: 0.75em,

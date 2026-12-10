@@ -76,13 +76,15 @@ Task Progress:
 - **PowerPoint（`pptx/`）**：撰写结构化 `deck.json`（含 `sections`、`slides` 及每页 `layout`：`bullets` / `two_column` / `three_column` / `table` / `figure` / `figure_top` / `dual_figure` / `code` 与 `notes` 演讲备注），由原生引擎一键生成：
   ```bash
   uv run --with python-pptx --with pillow python3 pptx/generate_mengmm.py \
-    --title "标题" --subtitle "副标题" --author "作者" --institute "机构" \
+    --title "标题" --subtitle "副标题" --subtitle2 "原作者" --subtitle3 "原机构" \
+    --author "汇报人：张三" --institute "" \
     --theme blue --depth standard --aspect-ratio 16-9 \
-    --font "PingFang SC" --font-scale 1.0 \
+    --font "Microsoft YaHei" --font-scale 1.0 --min-font-size 24 \
     --slides-json out/deck.json --output out/deck.pptx
   ```
   - 宽横图（宽高比 `>= 1.7`，如架构图、对比条）优先用 `figure_top`（上图下文/下多栏），不要硬塞进 `figure` 窄左栏；
-  - 左右成对图表优先用 `dual_figure`；3 点并行总结优先用 `three_column`；表格可传 `col_widths` 与 `highlight_last_row: true`。
+  - 左右成对图表优先用 `dual_figure`；3 点并行或 3 步流程优先用 `three_column`（支持 `arrows: true` 与 `bottom` 总结块）；`two_column` 支持每列 `cards` 堆叠 2×2 卡片；`figure` 支持右侧 `blocks` 卡片组；表格支持 `col_widths`、`highlight_last_row: true` 与表下 `items` 要点；所有要点支持 `**加粗**` 行内强调；
+  - 若有硬性最小字号要求（如课堂大作业 ≥24pt），直接传 `--min-font-size 24`，引擎会自动联动放大页眉标题栏、目录、卡片头与封面多行高度并动态预留底部要点空间。
 - **LaTeX Beamer（`latex/`）**：基于 `latex/Mengmm.sty` 与 `latex/new.tex` 编写 `.tex`，配置 `\usepackage[theme=..., depth=...]{Mengmm}` 与 `\mengmmsetup{...}`，用 `\mengmmtitleframe` 与 `\mengmmthanksframe` 包裹首尾页（Overleaf 编译器选 **XeLaTeX**）。
 
 ### Step 5：演讲稿与时间配比
@@ -90,12 +92,17 @@ Task Progress:
 - Typst / LaTeX 模式同步生成 `speaker_notes.md`，按页标注核心口播要点与预估用时（总时长留出 10% 缓冲）。
 
 ### Step 6：渲染视觉自检（强制闭环）
-对生成的 PDF 运行拼图预览脚本，用图像查看能力逐页检查：
+对生成的 PDF 或 PPTX（需本机安装 LibreOffice `soffice`）运行拼图预览脚本，用图像查看能力逐页检查：
 ```bash
 uv run --with pypdfium2 --with pillow python3 skills/mengmm-slides/scripts/render_preview.py \
   --pdf out/deck.pdf --out-dir /tmp/mengmm_qa
+# 或直接检查 .pptx：
+uv run --with pypdfium2 --with pillow python3 skills/mengmm-slides/scripts/render_preview.py \
+  --pptx out/deck.pptx --out-dir /tmp/mengmm_qa
 ```
 检查 `/tmp/mengmm_qa/contact_sheet.png` 及关键单页：确认无文字溢出、无元素遮挡、图表清晰、Logo 与底色对比自然、页码连续。发现问题必须修复并重新渲染确认后再交付。
+
+> **交付目录隔离**：视觉自检生成的 `page_*.png`、`contact_sheet.png` 及引擎对比图仅用于 Agent 检查过程，必须独立存放在 `/tmp/<deck>_qa/` 或专门的 `out/_qa_previews/<deck>/` 目录，**切勿直接混入最终幻灯片交付目录**（如 `out/<deck>/`）。
 
 ## 3. 配色与 Logo 快速参考
 

@@ -26,9 +26,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--config", type=str, default=None, help="JSON 配置文件路径（CLI 参数可覆盖配置项）")
     parser.add_argument("--title", type=str, default=None, help="封面与页脚主标题")
-    parser.add_argument("--subtitle", type=str, default=None, help="封面副标题")
-    parser.add_argument("--author", type=str, default=None, help="作者")
-    parser.add_argument("--institute", type=str, default=None, help="机构 / 学校名称")
+    parser.add_argument("--subtitle", type=str, default=None, help="封面副标题 1")
+    parser.add_argument("--subtitle2", type=str, default=None, help="封面副标题 2（可选，如原论文作者）")
+    parser.add_argument("--subtitle3", type=str, default=None, help="封面副标题 3（可选，如原论文机构）")
+    parser.add_argument("--subtitle4", type=str, default=None, help="封面副标题 4（可选）")
+    parser.add_argument("--subtitle5", type=str, default=None, help="封面副标题 5（可选）")
+    parser.add_argument("--author", type=str, default=None, help="作者 / 汇报人")
+    parser.add_argument("--institute", type=str, default=None, help="机构 / 学校名称（传空字符串隐藏）")
     parser.add_argument("--date", type=str, default=None, help="日期字符串（默认当天中文日期）")
     parser.add_argument("--short-title", type=str, default=None, help="页脚短标题")
     parser.add_argument("--short-author", type=str, default=None, help="页脚短作者名")
@@ -39,6 +43,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--custom-color", type=str, default=None, help="自定义 6 位 Hex 主色（如 #2C3E50）")
     parser.add_argument("--font", type=str, default=None, help="正文字体名（如 Microsoft YaHei / PingFang SC）")
     parser.add_argument("--font-scale", type=float, default=None, help="正文字号倍率（默认 1.0，范围 0.6~2.0）")
+    parser.add_argument("--min-font-size", type=float, default=None, help="正文最小字号下限（pt，如 24）")
     parser.add_argument("--logo", type=str, default=None, help="主 Logo 图片路径（不填则完全隐藏）")
     parser.add_argument("--header-logo", type=str, default=None, help="深色标题栏反白 Logo 路径（可选，默认复用 --logo）")
     parser.add_argument("--cover-logo-pos", choices=VALID_COVER_LOGO_POS, default=None, help="封面 Logo 位置")
@@ -69,6 +74,10 @@ def load_config(args: argparse.Namespace) -> tuple[DeckConfig, pathlib.Path]:
     cli_fields = (
         "title",
         "subtitle",
+        "subtitle2",
+        "subtitle3",
+        "subtitle4",
+        "subtitle5",
         "author",
         "institute",
         "date",
@@ -81,6 +90,7 @@ def load_config(args: argparse.Namespace) -> tuple[DeckConfig, pathlib.Path]:
         "custom_color",
         "font",
         "font_scale",
+        "min_font_size",
         "logo",
         "header_logo",
         "cover_logo_pos",
