@@ -1,0 +1,363 @@
+% Mengmm.sty - Mengmm LaTeX Beamer Theme
+% 改自 tuna/THU-Beamer-Theme，支持 7 色系 × 3 深度档位（及自定义色）与多位置可选 Logo
+\mode<presentation>
+
+\RequirePackage{pgfkeys}
+\RequirePackage{tikz}
+\RequirePackage{graphicx}
+
+\makeatletter
+
+% ============================================================
+% 默认配置项
+% ============================================================
+\def\mengmm@theme{blue}
+\def\mengmm@depth{standard}
+\def\mengmm@customcolor{}
+\def\mengmm@logo{}
+\def\mengmm@headerlogo{}
+\def\mengmm@coverlogopos{bottom-center}
+\def\mengmm@contentlogopos{header-right}
+\def\mengmm@coverlogoheight{1.2cm}
+\def\mengmm@contentlogoheight{0.65cm}
+\def\mengmm@watermarkopacity{0.08}
+
+\newif\ifmengmm@istitle
+\mengmm@istitlefalse
+\newif\ifmengmm@isthanks
+\mengmm@isthanksfalse
+
+% ============================================================
+% 7 色系 × 3 深度档位标准色表（与 typst/ 与 pptx/ 完全一致）
+% ============================================================
+\@namedef{mengmm@hex@blue@light}{2B4C8C}
+\@namedef{mengmm@hex@blue@standard}{191970}
+\@namedef{mengmm@hex@blue@deep}{0F144A}
+
+\@namedef{mengmm@hex@red@light}{B3261E}
+\@namedef{mengmm@hex@red@standard}{8C1515}
+\@namedef{mengmm@hex@red@deep}{5E0D0D}
+
+\@namedef{mengmm@hex@purple@light}{82318E}
+\@namedef{mengmm@hex@purple@standard}{660874}
+\@namedef{mengmm@hex@purple@deep}{43054D}
+
+\@namedef{mengmm@hex@black@light}{454545}
+\@namedef{mengmm@hex@black@standard}{262626}
+\@namedef{mengmm@hex@black@deep}{141414}
+
+\@namedef{mengmm@hex@brown@light}{7C4D2B}
+\@namedef{mengmm@hex@brown@standard}{5C3317}
+\@namedef{mengmm@hex@brown@deep}{3D210E}
+
+\@namedef{mengmm@hex@green@light}{2E6F5E}
+\@namedef{mengmm@hex@green@standard}{1B4D3E}
+\@namedef{mengmm@hex@green@deep}{103227}
+
+\@namedef{mengmm@hex@teal@light}{1D6F82}
+\@namedef{mengmm@hex@teal@standard}{0F4C5C}
+\@namedef{mengmm@hex@teal@deep}{09313C}
+
+% ============================================================
+% 包选项与 \mengmmsetup{...} 键值配置接口
+% ============================================================
+\pgfkeys{
+  /mengmm/.is family, /mengmm,
+  theme/.store in=\mengmm@theme,
+  depth/.store in=\mengmm@depth,
+  custom-color/.store in=\mengmm@customcolor,
+  logo/.store in=\mengmm@logo,
+  header-logo/.store in=\mengmm@headerlogo,
+  cover-logo-pos/.store in=\mengmm@coverlogopos,
+  content-logo-pos/.store in=\mengmm@contentlogopos,
+  cover-logo-height/.store in=\mengmm@coverlogoheight,
+  content-logo-height/.store in=\mengmm@contentlogoheight,
+  watermark-opacity/.store in=\mengmm@watermarkopacity,
+}
+
+\DeclareOptionBeamer{theme}[blue]{\def\mengmm@theme{#1}}
+\DeclareOptionBeamer{depth}[standard]{\def\mengmm@depth{#1}}
+\DeclareOptionBeamer{custom-color}[]{\def\mengmm@customcolor{#1}}
+\DeclareOptionBeamer{logo}[]{\def\mengmm@logo{#1}}
+\DeclareOptionBeamer{header-logo}[]{\def\mengmm@headerlogo{#1}}
+\DeclareOptionBeamer{cover-logo-pos}[bottom-center]{\def\mengmm@coverlogopos{#1}}
+\DeclareOptionBeamer{content-logo-pos}[header-right]{\def\mengmm@contentlogopos{#1}}
+\DeclareOptionBeamer{cover-logo-height}[1.2cm]{\def\mengmm@coverlogoheight{#1}}
+\DeclareOptionBeamer{content-logo-height}[0.65cm]{\def\mengmm@contentlogoheight{#1}}
+\DeclareOptionBeamer{watermark-opacity}[0.08]{\def\mengmm@watermarkopacity{#1}}
+\ProcessOptionsBeamer
+
+% ============================================================
+% 应用主题色与三层结构深浅（100% / 75% / 50%）
+% ============================================================
+\newcommand{\mengmm@applytheme}{%
+  \ifx\mengmm@customcolor\@empty
+    \@ifundefined{mengmm@hex@\mengmm@theme @\mengmm@depth}{%
+      \PackageWarning{Mengmm}{Unknown theme/depth (\mengmm@theme/\mengmm@depth), falling back to blue/standard}%
+      \def\mengmm@resolvedhex{191970}%
+    }{%
+      \edef\mengmm@resolvedhex{\csname mengmm@hex@\mengmm@theme @\mengmm@depth\endcsname}%
+    }%
+  \else
+    \edef\mengmm@resolvedhex{\mengmm@customcolor}%
+  \fi
+  \edef\mengmm@colordef{\noexpand\definecolor{Mengmm}{HTML}{\mengmm@resolvedhex}}%
+  \mengmm@colordef
+  \setbeamercolor{structure}{fg=Mengmm}%
+  \setbeamercolor{palette primary}{use=structure,fg=white,bg=structure.fg}%
+  \setbeamercolor{palette secondary}{use=structure,fg=white,bg=structure.fg!75!black}%
+  \setbeamercolor{palette tertiary}{use=structure,fg=white,bg=structure.fg!50!black}%
+  \setbeamercolor{palette quaternary}{fg=white,bg=structure.fg!50!black}%
+  \setbeamercolor{titlelike}{parent=palette primary}%
+  \setbeamercolor{footline}{bg=Mengmm}%
+  \setbeamercolor{frametitle}{bg=Mengmm,fg=white}%
+  \setbeamercolor{title}{bg=Mengmm,fg=white}%
+  \setbeamercolor{block title}{bg=Mengmm,fg=white}%
+  \setbeamercolor*{block title example}{use={normal text,example text},bg=white,fg=Mengmm}%
+  \setbeamercolor{fine separation line}{}%
+  \setbeamercolor{item projected}{fg=white}%
+  \setbeamercolor{sidebar}{bg=Mengmm}%
+}
+
+\newcommand{\mengmmsetup}[1]{%
+  \pgfkeys{/mengmm/.cd, #1}%
+  \mengmm@applytheme
+}
+
+% ============================================================
+% 外层与内层主题（保持 Mengmm 经典 smoothbars + circles 风格）
+% ============================================================
+\useoutertheme[footline=authorinstitutetitle,subsection=false]{smoothbars}
+\useinnertheme{circles}
+
+\newcommand{\frameofframes}{/}
+\newcommand{\setframeofframes}[1]{\renewcommand{\frameofframes}{#1}}
+
+% 自定义双行页脚（作者 / 小节 / 机构 + 题目 / 子小节 / 页码）
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[colsep=1.5pt]{upper separation line foot}
+  \end{beamercolorbox}%
+  \begin{beamercolorbox}[ht=2.5ex,dp=1.125ex,%
+    leftskip=.3cm,rightskip=.3cm plus1fil]{author in head/foot}%
+    \leavevmode{\usebeamerfont{author in head/foot}\insertshortauthor}%
+    \hfill%
+    \ifnum\value{subsection}>0
+      \usebeamerfont{institute in head/foot}\usebeamercolor[fg]{institute in head/foot}%
+      \thesubsection. \insertsubsectionhead
+    \fi
+    \hfill%
+    {\usebeamerfont{institute in head/foot}\usebeamercolor[fg]{institute in head/foot}\insertshortinstitute}%
+  \end{beamercolorbox}%
+  \begin{beamercolorbox}[ht=2.5ex,dp=1.125ex,%
+    leftskip=.3cm,rightskip=.3cm plus1fil]{title in head/foot}%
+    {\usebeamerfont{title in head/foot}\insertshorttitle}%
+    \hfill%
+    \ifnum\value{subsubsection}>0
+      \usebeamerfont{title in head/foot}\usebeamercolor[fg]{title in head/foot}%
+      \alph{subsubsection}. \insertsubsubsectionhead
+    \fi
+    \hfill%
+    {\usebeamerfont{frame number}\usebeamercolor[fg]{frame number}\insertframenumber~\frameofframes~\inserttotalframenumber}%
+  \end{beamercolorbox}%
+  \begin{beamercolorbox}[colsep=1.5pt]{lower separation line foot}
+  \end{beamercolorbox}%
+}
+
+% ============================================================
+% 页标题栏模板（支持 header-right 可选 Logo 及反白 Logo 回退）
+% ============================================================
+\setbeamerfont{frametitle}{size=\large}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{bibliography item}[text]
+\setbeamertemplate{caption}[numbered]
+
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip%
+  \begin{beamercolorbox}[wd=\paperwidth,leftskip=.3cm,rightskip=.3cm,ht=2.6ex,dp=1.1ex]{frametitle}%
+    \usebeamerfont{frametitle}%
+    \def\mengmm@cmp{header-right}%
+    \ifx\mengmm@contentlogopos\mengmm@cmp
+      \ifx\mengmm@headerlogo\@empty
+        \ifx\mengmm@logo\@empty
+          \insertframetitle
+        \else
+          \hbox to \dimexpr\paperwidth-0.6cm\relax{%
+            \insertframetitle\hfill%
+            \raisebox{-0.18\height}{\includegraphics[height=\mengmm@contentlogoheight,keepaspectratio]{\mengmm@logo}}%
+          }%
+        \fi
+      \else
+        \hbox to \dimexpr\paperwidth-0.6cm\relax{%
+          \insertframetitle\hfill%
+          \raisebox{-0.18\height}{\includegraphics[height=\mengmm@contentlogoheight,keepaspectratio]{\mengmm@headerlogo}}%
+        }%
+      \fi
+    \else
+      \insertframetitle
+    \fi
+    \ifx\insertframesubtitle\@empty\else
+      \par\vskip0.2ex{\usebeamerfont{framesubtitle}\usebeamercolor[fg]{framesubtitle}\insertframesubtitle}%
+    \fi
+  \end{beamercolorbox}%
+  \nointerlineskip%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=0.6pt,dp=0pt]{palette tertiary}
+  \end{beamercolorbox}%
+}
+
+% ============================================================
+% 封面页模板（支持 top-center / bottom-center 居中 Logo）
+% ============================================================
+\setbeamertemplate{title page}{%
+  \vbox{}%
+  \vfill%
+  \begingroup
+    \centering
+    \ifx\mengmm@logo\@empty\else
+      \def\mengmm@cmp{top-center}%
+      \ifx\mengmm@coverlogopos\mengmm@cmp
+        \includegraphics[height=\mengmm@coverlogoheight,keepaspectratio]{\mengmm@logo}\par
+        \vskip0.8em
+      \fi
+    \fi
+    \begin{beamercolorbox}[sep=8pt,center]{title}
+      \usebeamerfont{title}\inserttitle\par%
+      \ifx\insertsubtitle\@empty\else
+        \vskip0.25em%
+        {\usebeamerfont{subtitle}\usebeamercolor[fg]{subtitle}\insertsubtitle\par}%
+      \fi
+    \end{beamercolorbox}%
+    \vskip1em\par
+    \begin{beamercolorbox}[sep=4pt,center]{author}
+      \usebeamerfont{author}\insertauthor
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[sep=4pt,center]{institute}
+      \usebeamerfont{institute}\insertinstitute
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[sep=4pt,center]{date}
+      \usebeamerfont{date}\insertdate
+    \end{beamercolorbox}%
+    \ifx\mengmm@logo\@empty\else
+      \def\mengmm@cmp{bottom-center}%
+      \ifx\mengmm@coverlogopos\mengmm@cmp
+        \vskip0.8em
+        \includegraphics[height=\mengmm@coverlogoheight,keepaspectratio]{\mengmm@logo}\par
+      \fi
+    \fi
+  \endgroup
+  \vfill%
+}
+
+% ============================================================
+% 背景层 Logo（封面四角 + 正文角标/半透明水印，单遍编译生效）
+% ============================================================
+\setbeamertemplate{background}{%
+  \ifx\mengmm@logo\@empty\else
+    \ifmengmm@istitle
+      \def\mengmm@cmp{top-left}%
+      \ifx\mengmm@coverlogopos\mengmm@cmp
+        \begin{tikzpicture}
+          \useasboundingbox (0,0) rectangle (\paperwidth,\paperheight);
+          \node[anchor=north west, inner sep=0pt] at (0.45cm, \paperheight-0.85cm)
+            {\includegraphics[height=\mengmm@coverlogoheight,keepaspectratio]{\mengmm@logo}};
+        \end{tikzpicture}%
+      \fi
+      \def\mengmm@cmp{top-right}%
+      \ifx\mengmm@coverlogopos\mengmm@cmp
+        \begin{tikzpicture}
+          \useasboundingbox (0,0) rectangle (\paperwidth,\paperheight);
+          \node[anchor=north east, inner sep=0pt] at (\paperwidth-0.45cm, \paperheight-0.85cm)
+            {\includegraphics[height=\mengmm@coverlogoheight,keepaspectratio]{\mengmm@logo}};
+        \end{tikzpicture}%
+      \fi
+      \def\mengmm@cmp{bottom-left}%
+      \ifx\mengmm@coverlogopos\mengmm@cmp
+        \begin{tikzpicture}
+          \useasboundingbox (0,0) rectangle (\paperwidth,\paperheight);
+          \node[anchor=south west, inner sep=0pt] at (0.45cm, 1.05cm)
+            {\includegraphics[height=\mengmm@coverlogoheight,keepaspectratio]{\mengmm@logo}};
+        \end{tikzpicture}%
+      \fi
+      \def\mengmm@cmp{bottom-right}%
+      \ifx\mengmm@coverlogopos\mengmm@cmp
+        \begin{tikzpicture}
+          \useasboundingbox (0,0) rectangle (\paperwidth,\paperheight);
+          \node[anchor=south east, inner sep=0pt] at (\paperwidth-0.45cm, 1.05cm)
+            {\includegraphics[height=\mengmm@coverlogoheight,keepaspectratio]{\mengmm@logo}};
+        \end{tikzpicture}%
+      \fi
+    \else
+      \ifmengmm@isthanks\else
+        \def\mengmm@cmp{top-right}%
+        \ifx\mengmm@contentlogopos\mengmm@cmp
+          \begin{tikzpicture}
+            \useasboundingbox (0,0) rectangle (\paperwidth,\paperheight);
+            \node[anchor=north east, inner sep=0pt] at (\paperwidth-0.45cm, \paperheight-1.65cm)
+              {\includegraphics[height=\mengmm@contentlogoheight,keepaspectratio]{\mengmm@logo}};
+          \end{tikzpicture}%
+        \fi
+        \def\mengmm@cmp{bottom-right}%
+        \ifx\mengmm@contentlogopos\mengmm@cmp
+          \begin{tikzpicture}
+            \useasboundingbox (0,0) rectangle (\paperwidth,\paperheight);
+            \node[anchor=south east, inner sep=0pt] at (\paperwidth-0.45cm, 1.05cm)
+              {\includegraphics[height=\mengmm@contentlogoheight,keepaspectratio]{\mengmm@logo}};
+          \end{tikzpicture}%
+        \fi
+        \def\mengmm@cmp{bottom-left}%
+        \ifx\mengmm@contentlogopos\mengmm@cmp
+          \begin{tikzpicture}
+            \useasboundingbox (0,0) rectangle (\paperwidth,\paperheight);
+            \node[anchor=south west, inner sep=0pt] at (0.45cm, 1.05cm)
+              {\includegraphics[height=\mengmm@contentlogoheight,keepaspectratio]{\mengmm@logo}};
+          \end{tikzpicture}%
+        \fi
+        \def\mengmm@cmp{watermark}%
+        \ifx\mengmm@contentlogopos\mengmm@cmp
+          \begin{tikzpicture}
+            \useasboundingbox (0,0) rectangle (\paperwidth,\paperheight);
+            \node[anchor=center, inner sep=0pt, opacity=\mengmm@watermarkopacity] at (0.5\paperwidth, 0.48\paperheight)
+              {\includegraphics[height=0.48\paperheight,keepaspectratio]{\mengmm@logo}};
+          \end{tikzpicture}%
+        \fi
+      \fi
+    \fi
+  \fi
+}
+
+% ============================================================
+% 便捷封面与尾页宏（自动标识页面类型以精确控制 Logo 展示）
+% ============================================================
+\newcommand{\mengmmtitleframe}{%
+  \mengmm@istitletrue
+  \begin{frame}
+    \titlepage
+  \end{frame}%
+  \mengmm@istitlefalse
+}
+
+\newcommand{\mengmmthanksframe}[1][Thanks!]{%
+  \mengmm@isthankstrue
+  \begin{frame}
+    \begin{center}
+      \ifdefined\calligra
+        {\Huge\calligra #1}
+      \else
+        {\Huge\itshape #1}
+      \fi
+    \end{center}
+  \end{frame}%
+  \mengmm@isthanksfalse
+}
+
+% 初始化应用主题色
+\mengmm@applytheme
+
+%\AtBeginSection[]{ % 每节开始时自动插入目录页（按需取消注释）
+%  \begin{frame}
+%    \tableofcontents[sectionstyle=show/shaded,subsectionstyle=show/shaded/hide,subsubsectionstyle=show/shaded/hide]
+%  \end{frame}
+%}
+
+\makeatother
+
+\mode<all>

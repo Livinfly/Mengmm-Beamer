@@ -1,0 +1,79 @@
+\documentclass[aspectratio=169]{beamer} % 默认 16:9 宽屏
+% \documentclass{beamer}                % 取消注释可切换回 4:3 经典比例
+
+\usepackage{ctex, hyperref}
+\usepackage[T1]{fontenc}
+
+% 常用宏包
+\usepackage{latexsym,amsmath,xcolor,multicol,booktabs,calligra}
+\usepackage{graphicx,listings,stackengine}
+
+%\setromanfont{Times New Roman}
+
+\author{作者}
+\title{题目}
+\subtitle{副标题}
+\institute{机构}
+\date{\today}
+% \date{2026年12月10日}
+
+% 主题配置（默认 blue / standard，即午夜蓝 #191970）
+\usepackage[theme=blue, depth=standard]{Mengmm}
+
+% 可选：切换主题色、深度或添加学校/组织 Logo
+\mengmmsetup{
+  % theme=red,                         % blue | red | purple | black | brown | green | teal
+  % depth=deep,                        % light | standard | deep
+  % custom-color=2C3E50,               % 自定义 6 位十六进制色（不带 #），优先级高于 theme+depth
+  % logo=../assets/logos/school.png,   % 主 Logo 路径（留空则完全隐藏）
+  % header-logo=../assets/logos/school_white.png, % 深色标题栏反白 Logo（可选）
+  % cover-logo-pos=bottom-center,      % bottom-center|top-center|top-left|top-right|bottom-left|bottom-right|none
+  % content-logo-pos=header-right,     % header-right|top-right|bottom-right|bottom-left|watermark|none
+  % cover-logo-height=1.2cm,
+  % content-logo-height=0.65cm,
+  % watermark-opacity=0.08,
+}
+
+% 代码高亮样式
+\def\cmd#1{\texttt{\color{red}\footnotesize $\backslash$#1}}
+\def\env#1{\texttt{\color{blue}\footnotesize #1}}
+\definecolor{deepblue}{rgb}{0,0,0.5}
+\definecolor{deepred}{rgb}{0.6,0,0}
+\definecolor{deepgreen}{rgb}{0,0.5,0}
+\definecolor{halfgray}{gray}{0.55}
+
+\lstset{
+    basicstyle=\ttfamily\small,
+    keywordstyle=\bfseries\color{deepblue},
+    emphstyle=\ttfamily\color{deepred},
+    stringstyle=\color{deepgreen},
+    numbers=left,
+    numberstyle=\small\color{halfgray},
+    rulesepcolor=\color{red!20!green!20!blue!20},
+    frame=shadowbox,
+}
+
+\begin{document}
+
+% 封面页（支持全部 7 种封面 Logo 位置）
+\mengmmtitleframe
+
+% 目录页
+\begin{frame}{目录}
+    \tableofcontents[sectionstyle=show,subsectionstyle=show/shaded/hide,subsubsectionstyle=show/shaded/hide]
+\end{frame}
+
+\section{示例章节}
+
+\begin{frame}{示例页面}
+    \begin{itemize}
+        \item 默认使用 16:9 宽屏与午夜蓝（\texttt{blue / standard}）主题
+        \item 可通过 \texttt{\textbackslash mengmmsetup} 一键切换 7 色系 × 3 深度或自定义色
+        \item 配置 \texttt{logo} 路径即可在封面和正文多位置显示学校/组织校徽
+    \end{itemize}
+\end{frame}
+
+% 尾页
+\mengmmthanksframe
+
+\end{document}
