@@ -1,0 +1,19 @@
+{
+  "title": "题目",
+  "subtitle": "副标题",
+  "author": "作者",
+  "institute": "机构",
+  "aspect_ratio": "16-9",
+  "theme": "blue",
+  "depth": "standard",
+  "custom_color": null,
+  "logo": null,
+  "header_logo": null,
+  "cover_logo_pos": "bottom-center",
+  "content_logo_pos": "header-right",
+  "cover_logo_height": 0.62,
+  "content_logo_height": 0.36,
+  "watermark_opacity": 0.08,
+  "mode": "demo",
+  "output": "mengmm_custom.pptx"
+}

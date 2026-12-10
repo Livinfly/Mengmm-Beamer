@@ -1,0 +1,215 @@
+"""Automated test suite for Mengmm PPTX theme engine, layouts, and CLI generator."""
+
+from __future__ import annotations
+
+import json
+import pathlib
+import sys
+
+import pytest
+from PIL import Image
+from pptx import Presentation
+from pptx.enum.shapes import MSO_SHAPE_TYPE
+from pptx.oxml.ns import qn
+
+PPTX_DIR = pathlib.Path(__file__).resolve().parent.parent
+if str(PPTX_DIR) not in sys.path:
+    sys.path.insert(0, str(PPTX_DIR))
+
+from generate_mengmm import main as cli_main  # noqa: E402
+from layouts import (  # noqa: E402
+    VALID_ASPECT_RATIOS,
+    VALID_CONTENT_LOGO_POS,
+    VALID_COVER_LOGO_POS,
+    DeckConfig,
+    build_presentation,
+)
+from themes import THEMES, resolve_palette  # noqa: E402
+
+EXPECTED_THEMES = {
+    "blue": {"light": "#2B4C8C", "standard": "#191970", "deep": "#0F144A"},
+    "red": {"light": "#B3261E", "standard": "#8C1515", "deep": "#5E0D0D"},
+    "purple": {"light": "#82318E", "standard": "#660874", "deep": "#43054D"},
+    "black": {"light": "#454545", "standard": "#262626", "deep": "#141414"},
+    "brown": {"light": "#7C4D2B", "standard": "#5C3317", "deep": "#3D210E"},
+    "green": {"light": "#2E6F5E", "standard": "#1B4D3E", "deep": "#103227"},
+    "teal": {"light": "#1D6F82", "standard": "#0F4C5C", "deep": "#09313C"},
+}
+
+
+@pytest.fixture()
+def sample_logo(tmp_path: pathlib.Path) -> pathlib.Path:
+    img_path = tmp_path / "school_logo.png"
+    img = Image.new("RGBA", (240, 120), (179, 38, 30, 255))
+    img.save(img_path, format="PNG")
+    return img_path
+
+
+@pytest.fixture()
+def sample_header_logo(tmp_path: pathlib.Path) -> pathlib.Path:
+    img_path = tmp_path / "school_logo_white.png"
+    img = Image.new("RGBA", (200, 100), (255, 255, 255, 255))
+    img.save(img_path, format="PNG")
+    return img_path
+
+
+def _pictures_on_slide(slide):
+    return [sh for sh in slide.shapes if sh.shape_type == MSO_SHAPE_TYPE.PICTURE]
+
+
+def _all_text(slide) -> str:
+    chunks = []
+    for sh in slide.shapes:
+        if sh.has_text_frame:
+            chunks.append(sh.text_frame.text)
+    return "\n".join(chunks)
+
+
+def test_theme_table_matches_spec():
+    assert THEMES == EXPECTED_THEMES
+    for theme_name, depths in EXPECTED_THEMES.items():
+        for depth_name, expected_hex in depths.items():
+            pal = resolve_palette(theme=theme_name, depth=depth_name)
+            assert f"#{pal.primary}" == expected_hex
+            # Verify 75% and 50% mixing with black
+            r, g, b = pal.primary[0], pal.primary[1], pal.primary[2]
+            assert pal.secondary == (round(r * 0.75), round(g * 0.75), round(b * 0.75))
+            assert pal.dark == (round(r * 0.50), round(g * 0.50), round(b * 0.50))
+
+
+def test_custom_color_and_invalid_theme_errors():
+    pal1 = resolve_palette(custom_color="#2C3E50")
+    pal2 = resolve_palette(custom_color="2C3E50")
+    assert pal1.primary == pal2.primary
+    assert str(pal1.primary) == "2C3E50"
+
+    with pytest.raises(ValueError):
+        resolve_palette(theme="magenta")
+    with pytest.raises(ValueError):
+        resolve_palette(theme="blue", depth="ultra")
+    with pytest.raises(ValueError):
+        resolve_palette(custom_color="#GGGGGG")
+
+
+@pytest.mark.parametrize(
+    ("ratio", "expected_w_in", "expected_h_in"),
+    [
+        ("16-9", 13.333, 7.5),
+        ("4-3", 10.0, 7.5),
+    ],
+)
+def test_aspect_ratio_dimensions(ratio: str, expected_w_in: float, expected_h_in: float):
+    assert ratio in VALID_ASPECT_RATIOS
+    prs = build_presentation(DeckConfig(aspect_ratio=ratio, mode="starter"))
+    assert abs(prs.slide_width.inches - expected_w_in) < 0.01
+    assert abs(prs.slide_height.inches - expected_h_in) < 0.01
+
+
+def test_no_logo_produces_zero_pictures():
+    prs = build_presentation(DeckConfig(mode="demo", logo=None, header_logo=None))
+    for slide in prs.slides:
+        assert _pictures_on_slide(slide) == []
+
+
+@pytest.mark.parametrize("cover_pos", list(VALID_COVER_LOGO_POS))
+def test_all_cover_logo_positions(sample_logo: pathlib.Path, cover_pos: str):
+    prs = build_presentation(
+        DeckConfig(
+            mode="starter",
+            logo=str(sample_logo),
+            cover_logo_pos=cover_pos,
+            content_logo_pos="none",
+        )
+    )
+    cover_slide = prs.slides[0]
+    pics = _pictures_on_slide(cover_slide)
+    if cover_pos == "none":
+        assert len(pics) == 0
+    else:
+        assert len(pics) == 1
+        pic = pics[0]
+        assert pic.left >= 0
+        assert pic.top >= 0
+        assert pic.left + pic.width <= prs.slide_width + 5000
+        assert pic.top + pic.height <= prs.slide_height + 5000
+
+
+@pytest.mark.parametrize("content_pos", list(VALID_CONTENT_LOGO_POS))
+def test_all_content_logo_positions(
+    sample_logo: pathlib.Path,
+    sample_header_logo: pathlib.Path,
+    content_pos: str,
+):
+    prs = build_presentation(
+        DeckConfig(
+            mode="starter",
+            logo=str(sample_logo),
+            header_logo=str(sample_header_logo),
+            cover_logo_pos="none",
+            content_logo_pos=content_pos,
+            watermark_opacity=0.10,
+        )
+    )
+    # In starter mode: slide 0 = cover, slide 1 = outline, slide 2 = content, slide 3 = thanks
+    content_slide = prs.slides[2]
+    thanks_slide = prs.slides[3]
+    pics = _pictures_on_slide(content_slide)
+    assert len(_pictures_on_slide(thanks_slide)) == 0
+
+    if content_pos == "none":
+        assert len(pics) == 0
+    else:
+        assert len(pics) == 1
+        pic = pics[0]
+        assert pic.left >= 0
+        assert pic.top >= 0
+        assert pic.left + pic.width <= prs.slide_width + 5000
+        assert pic.top + pic.height <= prs.slide_height + 5000
+        if content_pos == "watermark":
+            blip = pic._element.find(f".//{qn('a:blip')}")
+            assert blip is not None
+            alpha = blip.find(qn("a:alphaModFix"))
+            assert alpha is not None
+            assert alpha.get("amt") == "10000"
+
+
+def test_missing_logo_path_raises(tmp_path: pathlib.Path):
+    missing = tmp_path / "does_not_exist.png"
+    with pytest.raises(FileNotFoundError):
+        build_presentation(DeckConfig(logo=str(missing)))
+
+
+def test_footline_page_numbers_and_cli(tmp_path: pathlib.Path, sample_logo: pathlib.Path):
+    out_file = tmp_path / "custom_out.pptx"
+    cfg_file = tmp_path / "cfg.json"
+    cfg_file.write_text(
+        json.dumps(
+            {
+                "title": "CLI 测试汇报",
+                "subtitle": "自动生成验证",
+                "author": "测试作者",
+                "institute": "测试机构",
+                "theme": "green",
+                "depth": "deep",
+                "aspect_ratio": "16-9",
+                "logo": str(sample_logo),
+                "cover_logo_pos": "top-right",
+                "content_logo_pos": "header-right",
+                "mode": "demo",
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    exit_code = cli_main(["--config", str(cfg_file), "--output", str(out_file)])
+    assert exit_code == 0
+    assert out_file.exists()
+
+    reloaded = Presentation(str(out_file))
+    total = len(reloaded.slides)
+    assert total >= 7
+    for idx, slide in enumerate(reloaded.slides, start=1):
+        txt = _all_text(slide)
+        assert f"{idx} / {total}" in txt
+        assert "测试作者" in txt
+        assert "测试机构" in txt
